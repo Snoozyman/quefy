@@ -131,15 +131,19 @@ SPOTIFY_CLIENT_SECRET=your_client_secret
 - Spotify songs play through the host's browser (similar to YouTube audio)
 - Volume and seeking use the Web Playback SDK controls
 
-## LG TV (webOS)
+## TV app (LG webOS, Samsung Tizen)
 
-The `tv/` app plays a room on an LG TV (tested on webOS 22). Nobody signs in on the TV:
+The `tv/` app plays a room on a TV: LG webOS (tested on webOS 22) and Samsung Tizen (2017 and later; untested on a real TV). Nobody signs in on the TV:
 
 1. Open the app on the TV. It shows a QR code.
 2. Scan it with the phone that hosts the room, pick the room and press **Play on TV**. The phone sends the room and its Spotify sign-in to the TV and becomes a remote.
 3. Press **Play here** on the phone to take the music back.
 
-The TV finds the server by itself: it searches its own subnet for a Quefy server on port 3000 or 80 and remembers it. If that finds nothing, or under **Change server** on the pairing screen, you can type an address instead, such as `192.168.1.7:3000` or a public `quefy.example.com` (tried over HTTPS first). Build and install it on a rooted TV (Homebrew Channel, SSH as root):
+The TV finds the server by itself: it searches its own subnet for a Quefy server on port 3000 or 80 and remembers it. If that finds nothing, or under **Change server** on the pairing screen, you can type an address instead, such as `192.168.1.7:3000` or a public `quefy.example.com` (tried over HTTPS first). 
+
+### LG webOS
+
+Build and install it on a rooted TV (Homebrew Channel, SSH as root):
 
 ```bash
 bun run tv:install <tv-ip>   # or tv:build for the .ipk only
@@ -150,6 +154,16 @@ Each [release](https://github.com/Snoozyman/quefy/releases) has a ready-made `.i
 To skip the search, build in a server to try first: `QUEFY_SERVER=http://192.168.1.7:3000 bun run tv:install <tv-ip>`.
 
 `TV_SSH_KEY` picks the SSH key (default `~/.ssh/lgtv`).
+
+### Samsung Tizen
+
+```bash
+bun run tv:tizen   # dist-tv/Quefy-<version>-tizen.wgt
+```
+
+The same app, built for Tizen 3.0 and later (Chromium 47+): Vue 2.7 instead of Vue 3, ES5 with polyfills, and its own build tools in `tv/tizen`. The `.wgt` is unsigned, like releases and CI artifacts: Samsung TVs only install packages signed for them, so install it with a tool that signs it, such as [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) (formerly Jellyfin2Samsung) or Tizen Studio, with the TV in Developer Mode.
+
+Not yet tried on a Samsung TV. If YouTube songs fail, the TV may lack Opus; the app then asks the server for AAC. Spotify needs the TV's DRM to accept Spotify's player, which is the most likely part not to work.
 
 ## Bug Reports
 
