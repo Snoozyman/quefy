@@ -174,7 +174,10 @@ export function setPlayer(roomId: string, player: RoomPlayer | null): boolean {
  * Whether `deviceId` may act as the room's player: any host device while no
  * player is chosen, otherwise only the chosen one.
  */
-export function isPlayerDevice(room: Room, deviceId: string | undefined): boolean {
+export function isPlayerDevice(
+  room: Room,
+  deviceId: string | undefined
+): boolean {
   return !room.player || room.player.id === deviceId
 }
 
@@ -210,22 +213,49 @@ function buildSong(data: NewSong, addedAt: number): QueuedSong {
   }
 }
 
-export function addToQueue(roomId: string, data: NewSong): QueuedSong | null {
+export interface AddOptions {
+  /**
+   * Start playing when the room was idle (nothing current, empty queue), so
+   * the host doesn't have to press play. Set only while the player is
+   * connected: otherwise nothing would play the song.
+   */
+  autoplay?: boolean
+}
+
+/** Queue songs; with `autoplay`, the first starts if the room was idle. */
+function enqueue(room: Room, songs: QueuedSong[], { autoplay }: AddOptions) {
+  const idle = !room.currentSong && room.queue.length === 0
+  room.queue.push(...songs)
+  if (autoplay && idle && room.queue.length > 0) {
+    room.currentSong = room.queue.shift()!
+    room.position = 0
+    room.isPlaying = true
+  }
+  changed()
+}
+
+export function addToQueue(
+  roomId: string,
+  data: NewSong,
+  options: AddOptions = {}
+): QueuedSong | null {
   const room = getRoom(roomId)
   if (!room) return null
   const song = buildSong(data, Date.now())
-  room.queue.push(song)
-  changed()
+  enqueue(room, [song], options)
   return song
 }
 
-export function bulkAddToQueue(roomId: string, songs: NewSong[]): QueuedSong[] {
+export function bulkAddToQueue(
+  roomId: string,
+  songs: NewSong[],
+  options: AddOptions = {}
+): QueuedSong[] {
   const room = getRoom(roomId)
   if (!room) return []
   const now = Date.now()
   const added = songs.map((data) => buildSong(data, now))
-  room.queue.push(...added)
-  changed()
+  enqueue(room, added, options)
   return added
 }
 
@@ -335,7 +365,6 @@ export function listRooms(): RoomSummary[] {
       isPlaying: r.isPlaying,
       currentSource: r.currentSong?.source ?? null,
       // Idle rooms show what's up next rather than a blank tile
-      currentThumbnail:
-        (r.currentSong ?? r.queue[0])?.albumImageUrl ?? null
+      currentThumbnail: (r.currentSong ?? r.queue[0])?.albumImageUrl ?? null
     }))
 }

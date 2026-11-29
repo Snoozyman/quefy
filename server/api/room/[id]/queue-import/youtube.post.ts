@@ -1,6 +1,6 @@
 import { isYoutubePlaylistUrl } from '#shared/utils/urls'
 import { getRoom, verifyHost, bulkAddToQueue } from '#server/utils/room'
-import { emitRoomUpdate } from '#server/utils/room-events'
+import { emitRoomUpdate, playerConnected } from '#server/utils/room-events'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -33,9 +33,8 @@ export default defineEventHandler(async (event) => {
 
   const { getYtDlpBaseArgs, runYtDlp } = await import('#server/utils/yt-dlp')
   const { getCookiesArgs } = await import('#server/utils/cookies')
-  const { parseYtDlpError, getStderr } = await import(
-    '#server/utils/yt-dlp-errors'
-  )
+  const { parseYtDlpError, getStderr } =
+    await import('#server/utils/yt-dlp-errors')
 
   let stdout: string
   try {
@@ -80,7 +79,7 @@ export default defineEventHandler(async (event) => {
     }
   })
 
-  const added = bulkAddToQueue(id, songs)
+  const added = bulkAddToQueue(id, songs, { autoplay: playerConnected(id) })
   emitRoomUpdate(id, room)
 
   return { count: added.length }

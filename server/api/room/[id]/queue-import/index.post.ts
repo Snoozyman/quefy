@@ -1,5 +1,5 @@
 import { getRoom, verifyHost, bulkAddToQueue } from '#server/utils/room'
-import { emitRoomUpdate } from '#server/utils/room-events'
+import { emitRoomUpdate, playerConnected } from '#server/utils/room-events'
 import type { SongData } from '#shared/types/room'
 
 export default defineEventHandler(async (event) => {
@@ -45,9 +45,12 @@ export default defineEventHandler(async (event) => {
     }))
 
   if (songs.length === 0)
-    throw createError({ statusCode: 422, statusMessage: 'No valid songs found' })
+    throw createError({
+      statusCode: 422,
+      statusMessage: 'No valid songs found'
+    })
 
-  const added = bulkAddToQueue(id, songs)
+  const added = bulkAddToQueue(id, songs, { autoplay: playerConnected(id) })
   emitRoomUpdate(id, room)
 
   return { count: added.length }
