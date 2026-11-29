@@ -23,9 +23,14 @@ jobs:
       - name: Build TV app
         run: bun run tv:build
 
+      - name: Build Samsung TV app
+        run: bun run tv:tizen
+
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           make_latest: true
-          files: dist-tv/*.ipk
+          files: |
+            dist-tv/*.ipk
+            dist-tv/*.wgt
           fail_on_unmatched_files: true

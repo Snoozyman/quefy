@@ -37,3 +37,13 @@ jobs:
           name: quefy-tv-ipk
           path: dist-tv/*.ipk
           if-no-files-found: error
+
+      # The Samsung Tizen TV app (unsigned); its own tools, in tv/tizen.
+      - name: Build Samsung TV app
+        run: bun run tv:tizen
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quefy-tv-wgt
+          path: dist-tv/*.wgt
+          if-no-files-found: error
