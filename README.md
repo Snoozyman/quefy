@@ -145,6 +145,8 @@ The TV reaches the server over plain HTTP on the LAN and finds it by itself: it 
 bun run tv:install <tv-ip>   # or tv:build for the .ipk only
 ```
 
+Each [release](https://github.com/Snoozyman/quefy/releases) has a ready-made `.ipk` to install with Homebrew Channel or `ares-install`; CI runs keep one as an artifact.
+
 To skip the search, build in a server to try first: `QUEFY_SERVER=http://192.168.1.7:3000 bun run tv:install <tv-ip>`.
 
 `TV_SSH_KEY` picks the SSH key (default `~/.ssh/lgtv`).
