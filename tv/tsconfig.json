@@ -1,0 +1,5 @@
+{
+  // The web app's config, for its auto-import types; checked by `bun run typecheck`.
+  "extends": "../.nuxt/tsconfig.app.json",
+  "include": ["../.nuxt/nuxt.d.ts", "src/**/*", "vite.config.ts"]
+}
