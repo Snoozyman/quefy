@@ -64,6 +64,7 @@ Available via Community Applications. Templates at [Snoozyman/unraid-templates](
 | `SPOTIFY_CLIENT_SECRET`         | _(required for Spotify)_                     | Spotify App Client Secret                                            |
 | `SPOTIFY_REDIRECT_URI`          | `http://127.0.0.1:3000/api/spotify/callback` | OAuth redirect URI (must match Spotify App config)                   |
 | `SPOTIFY_MARKET`                | `US`                                         | Market code for Spotify search results (ISO 3166-1 alpha-2)          |
+| `QUEFY_PUBLIC_URL`              | origin of `SPOTIFY_REDIRECT_URI`             | Address phones open Quefy at (used in the TV app's pairing QR code)  |
 
 ## Cookies (optional)
 
@@ -129,6 +130,24 @@ SPOTIFY_CLIENT_SECRET=your_client_secret
 - **Firefox not supported** — the Web Playback SDK does not work in Firefox. Use Chrome or Edge.
 - Spotify songs play through the host's browser (similar to YouTube audio)
 - Volume and seeking use the Web Playback SDK controls
+
+## LG TV (webOS)
+
+The `tv/` app plays a room on an LG TV (tested on webOS 22). Nobody signs in on the TV:
+
+1. Open the app on the TV. It shows a QR code.
+2. Scan it with the phone that hosts the room, pick the room and press **Play on TV**. The phone sends the room and its Spotify sign-in to the TV and becomes a remote.
+3. Press **Play here** on the phone to take the music back.
+
+The TV reaches the server over plain HTTP on the LAN and finds it by itself: it searches its own subnet for a Quefy server on port 3000 or 80 and remembers it. Build and install it on a rooted TV (Homebrew Channel, SSH as root):
+
+```bash
+bun run tv:install <tv-ip>   # or tv:build for the .ipk only
+```
+
+To skip the search, build in a server to try first: `QUEFY_SERVER=http://192.168.1.7:3000 bun run tv:install <tv-ip>`.
+
+`TV_SSH_KEY` picks the SSH key (default `~/.ssh/lgtv`).
 
 ## Bug Reports
 

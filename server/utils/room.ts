@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { RoomState, SongData } from '#shared/types/room'
+import type { RoomPlayer, RoomState, SongData } from '#shared/types/room'
 
 /** A song as stored server-side: identical to what clients receive. */
 export type QueuedSong = SongData
@@ -17,6 +17,8 @@ export interface Room {
   spotifyConnected: boolean
   createdAt: number
   position: number
+  /** See RoomState.player. Missing in rooms saved before it existed. */
+  player?: RoomPlayer | null
 }
 
 export interface RoomSummary {
@@ -119,7 +121,8 @@ export function createRoom(title?: string): Room {
     isPlaying: false,
     spotifyConnected: false,
     createdAt: Date.now(),
-    position: 0
+    position: 0,
+    player: null
   }
   rooms.set(room.id, room)
   changed()
@@ -150,8 +153,29 @@ export function toRoomState(room: Room): RoomState {
     isPlaying: room.isPlaying,
     spotifyConnected: room.spotifyConnected,
     createdAt: room.createdAt,
-    position: room.position
+    position: room.position,
+    player: room.player ?? null
   }
+}
+
+/**
+ * Choose which device plays the room's audio (null: any host browser).
+ * Returns false if the room doesn't exist.
+ */
+export function setPlayer(roomId: string, player: RoomPlayer | null): boolean {
+  const room = getRoom(roomId)
+  if (!room) return false
+  room.player = player
+  changed()
+  return true
+}
+
+/**
+ * Whether `deviceId` may act as the room's player: any host device while no
+ * player is chosen, otherwise only the chosen one.
+ */
+export function isPlayerDevice(room: Room, deviceId: string | undefined): boolean {
+  return !room.player || room.player.id === deviceId
 }
 
 export function verifyHost(roomId: string, token: string): boolean {

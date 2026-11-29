@@ -1,0 +1,271 @@
+/* 1920×1080 TV screen, read from across the room. Chromium 87: no
+   color-mix, :has or container queries. */
+:root {
+  --bg: #0b0b0f;
+  --panel: #16161d;
+  --text: #f4f4f6;
+  --muted: #9a9aa8;
+  --accent: #1ed760;
+  --error: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'LG Smart UI', 'Segoe UI', Roboto, sans-serif;
+}
+
+.center {
+  height: 1080px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  text-align: center;
+  padding: 0 160px;
+}
+
+.brand {
+  font-size: 72px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.lead {
+  font-size: 40px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 30px;
+}
+
+.error {
+  color: var(--error);
+  font-size: 30px;
+}
+
+.notice {
+  position: fixed;
+  bottom: 48px;
+  width: 100%;
+  text-align: center;
+  color: var(--muted);
+  font-size: 28px;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pair-qr {
+  width: 420px;
+  height: 420px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.room {
+  height: 1080px;
+  display: grid;
+  grid-template-columns: 1fr 560px;
+  gap: 64px;
+  padding: 96px;
+}
+
+.now {
+  display: flex;
+  /* The art's top lines up with the queue panel's. */
+  align-items: flex-start;
+  gap: 64px;
+  min-width: 0;
+}
+
+.art {
+  width: 520px;
+  height: 520px;
+  flex-shrink: 0;
+  border-radius: 24px;
+  object-fit: cover;
+  background: var(--panel);
+}
+
+.art-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 160px;
+  color: var(--muted);
+}
+
+.meta {
+  min-width: 0;
+  flex: 1;
+  /* Centered beside the art. */
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 28px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.title {
+  margin-top: 16px;
+  font-size: 64px;
+  line-height: 1.1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.subtitle {
+  margin-top: 16px;
+  font-size: 36px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress {
+  margin-top: 56px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  background: var(--text);
+  transition: width 1s linear;
+}
+
+.times {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 26px;
+  color: var(--muted);
+}
+
+.hint {
+  margin-top: 40px;
+  font-size: 24px;
+  color: var(--muted);
+}
+
+.meta .error {
+  margin-top: 24px;
+}
+
+.side {
+  background: var(--panel);
+  border-radius: 24px;
+  padding: 40px;
+  overflow: hidden;
+}
+
+.join {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 40px;
+}
+
+.join-qr {
+  width: 160px;
+  height: 160px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.code {
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: 6px;
+}
+
+.side h2 {
+  font-size: 30px;
+  margin-bottom: 20px;
+}
+
+.queue {
+  list-style: none;
+  padding: 0;
+}
+
+.queue li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+
+.queue img,
+.thumb-empty {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.queue li > div {
+  min-width: 0;
+}
+
+.q-title {
+  font-size: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue .muted {
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.button {
+  font: inherit;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--text);
+  border: 0;
+  border-radius: 999px;
+  padding: 20px 56px;
+  outline: none;
+}
+
+.button:focus {
+  background: var(--accent);
+  box-shadow: 0 0 0 6px rgba(30, 215, 96, 0.35);
+}

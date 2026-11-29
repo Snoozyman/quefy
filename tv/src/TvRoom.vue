@@ -1,0 +1,271 @@
+<template>
+  <main v-if="loading" class="center">
+    <p class="muted">Loading room {{ roomId }}…</p>
+  </main>
+  <main v-else class="room">
+    <section class="now">
+      <img v-if="art" class="art" :src="art" alt="" />
+      <div v-else class="art art-empty">♪</div>
+      <div class="meta">
+        <p class="eyebrow">{{ status }}</p>
+        <h1 class="title">{{ current?.title ?? 'Nothing playing' }}</h1>
+        <p class="subtitle">{{ subtitle }}</p>
+        <div class="progress">
+          <div class="bar" :style="{ width: `${progress}%` }" />
+        </div>
+        <div class="times">
+          <span>{{ formatDurationMs(positionMs) || '0:00' }}</span>
+          <span>{{ formatDurationMs(durationMs) }}</span>
+        </div>
+        <p class="hint">OK: play / pause &nbsp;·&nbsp; ▶: skip</p>
+        <p v-if="error" class="error">{{ error }}</p>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="join">
+        <QrCode class="join-qr" :value="joinUrl" />
+        <div>
+          <p class="muted">Add songs</p>
+          <p class="code">{{ roomId }}</p>
+        </div>
+      </div>
+      <h2>Up next</h2>
+      <ol v-if="roomState.queue.length" class="queue">
+        <li v-for="song in roomState.queue.slice(0, 6)" :key="song.id">
+          <img v-if="song.albumImageUrl" :src="song.albumImageUrl" alt="" />
+          <div v-else class="thumb-empty" />
+          <div>
+            <p class="q-title">{{ song.title }}</p>
+            <p class="muted">{{ songSubtitle(song) }}</p>
+          </div>
+        </li>
+      </ol>
+      <p v-else class="muted">The queue is empty.</p>
+    </aside>
+
+    <AudioPlayer
+      ref="audioPlayerRef"
+      :show="true"
+      :current-song="roomState.currentSong"
+      :is-playing="roomState.isPlaying"
+      :loading="audioLoading"
+      @ended="onAudioEnded"
+      @error="(msg: string) => onAudioError(msg)"
+      @expired="onAudioExpired"
+      @play-blocked="onPlayBlocked"
+    />
+  </main>
+</template>
+
+<script setup lang="ts">
+import { formatDurationMs } from '#shared/utils/format'
+import type {
+  AudioPlayerHandle,
+  PlaybackApi,
+  PlayStateResponse
+} from '~/playback/types'
+import { createSpotifyStarter } from '~/playback/spotifyStart'
+import { useRoomPlayback } from '~/playback/useRoomPlayback'
+import AudioPlayer from '~/components/room/AudioPlayer.vue'
+import QrCode from './QrCode.vue'
+
+const props = defineProps<{ roomId: string; publicUrl: string }>()
+const emit = defineEmits<{ left: [reason: string] }>()
+
+const { roomState, loading, notFound, error, isHost, hostData } = useRoomState(
+  computed(() => props.roomId)
+)
+const spotifyAuth = useSpotifyAuth()
+const spotifyPlayer = useSpotifyPlayer()
+const deviceId = getDeviceId()
+const audioPlayerRef = ref<AudioPlayerHandle>()
+
+/** Only while the room is handed to this TV (unlike phones, never by default). */
+const playsHere = computed(
+  () => isHost.value && roomState.value.player?.id === deviceId
+)
+
+const current = computed(() => roomState.value.currentSong)
+const joinUrl = computed(() => `${props.publicUrl}/app/room/${props.roomId}`)
+const art = computed(() =>
+  current.value?.source === 'spotify'
+    ? (spotifyPlayer.currentTrack.value?.album.images[0]?.url ??
+      current.value.albumImageUrl)
+    : current.value?.albumImageUrl
+)
+const subtitle = computed(() => songSubtitle(current.value))
+const positionMs = computed(() =>
+  current.value?.source === 'spotify'
+    ? spotifyPlayer.position.value
+    : (audioPlayerRef.value?.state.currentTime.value ?? 0) * 1000
+)
+const durationMs = computed(() => {
+  if (current.value?.source === 'spotify')
+    return spotifyPlayer.duration.value || (current.value.durationMs ?? 0)
+  const d = audioPlayerRef.value?.state.duration.value ?? 0
+  return d > 0 ? d * 1000 : (current.value?.durationMs ?? 0)
+})
+const progress = computed(() =>
+  durationMs.value > 0
+    ? Math.min(100, (positionMs.value / durationMs.value) * 100)
+    : 0
+)
+const status = computed(() => {
+  if (!current.value)
+    return roomState.value.queue.length
+      ? 'Press OK to start'
+      : `Room ${props.roomId}`
+  if (audioLoading.value) return 'Loading…'
+  return roomState.value.isPlaying ? 'Now playing' : 'Paused'
+})
+
+// --- Playback (as in the web app's room page) --------------------------------
+
+const hostToken = () => hostData.value?.hostToken
+
+const api: PlaybackApi = {
+  togglePlay: () =>
+    $fetch<PlayStateResponse>(`/api/room/${props.roomId}/play`, {
+      method: 'POST',
+      body: { hostToken: hostToken() }
+    }),
+  skip: () =>
+    $fetch<PlayStateResponse>(`/api/room/${props.roomId}/skip`, {
+      method: 'POST',
+      body: { hostToken: hostToken() }
+    }),
+  refreshAudio: (source) =>
+    $fetch<{ url: string; title: string; durationMs: number }>(
+      `/api/room/${props.roomId}/audio/refresh`,
+      { method: 'POST', body: { hostToken: hostToken(), ...source } }
+    ),
+  reportPosition: (position) =>
+    $fetch<unknown>(`/api/room/${props.roomId}/position`, {
+      method: 'POST',
+      body: { hostToken: hostToken(), position }
+    })
+}
+
+const spotifyStarter = createSpotifyStarter({
+  player: spotifyPlayer,
+  getAccessToken: () => spotifyAuth.getAccessToken(),
+  refreshToken: () => spotifyAuth.refreshToken(),
+  isRoomPlaying: () => roomState.value.isPlaying,
+  currentTrackUri: () => roomState.value.currentSong?.trackUri,
+  roomPosition: () => roomState.value.position,
+  onError: (message) => {
+    error.value = message
+  }
+})
+
+const {
+  audioLoading,
+  togglePlay,
+  skip,
+  onAudioEnded,
+  onAudioError,
+  onAudioExpired,
+  onPlayBlocked,
+  onSpotifyReady,
+  reportPosition
+} = useRoomPlayback({
+  roomState,
+  isHost: playsHere,
+  hasHostToken: () => !!hostToken(),
+  error,
+  audio: () => audioPlayerRef.value,
+  spotify: spotifyPlayer,
+  startSpotify: spotifyStarter.start,
+  api,
+  // A TV app may start audio on its own.
+  userActivated: ref(true)
+})
+
+watch(
+  () => spotifyPlayer.error.value,
+  (val) => {
+    if (val) error.value = val
+  }
+)
+
+async function initSpotify() {
+  if (!spotifyAuth.hasSession.value || spotifyPlayer.isReady.value) return
+  if (
+    !spotifyAuth.isAuthenticated.value &&
+    !(await spotifyAuth.refreshToken())
+  ) {
+    error.value =
+      'The Spotify sign-in expired. Send the room from your phone again to renew it.'
+    return
+  }
+  const token = spotifyAuth.getAccessToken()
+  if (!token || !(await spotifyPlayer.init(token)) || !playsHere.value) return
+  $fetch(`/api/room/${props.roomId}/spotify-ready`, {
+    method: 'POST',
+    body: { hostToken: hostToken(), deviceId }
+  }).catch(() => {})
+  onSpotifyReady()
+}
+
+// --- Leaving: the room was taken back, deleted or expired -------------------
+
+watch(
+  () => [loading.value, notFound.value, roomState.value.player?.id] as const,
+  ([isLoading, gone, playerId]) => {
+    if (isLoading) return
+    if (gone) emit('left', 'The room has ended.')
+    else if (!isHost.value)
+      emit('left', 'This TV is no longer the host of the room.')
+    else if (playerId !== deviceId)
+      emit('left', 'The room is now playing on another device.')
+  }
+)
+watch(loading, (isLoading) => {
+  if (!isLoading) void initSpotify()
+})
+
+// --- Remote control ---------------------------------------------------------
+
+const KEY = {
+  OK: 13,
+  RIGHT: 39,
+  PLAY: 415,
+  PAUSE: 19,
+  FAST_FORWARD: 417,
+  NEXT: 425
+}
+
+function onKey(e: KeyboardEvent) {
+  // Each key press may let Spotify's player start audio.
+  spotifyPlayer.activate()
+  switch (e.keyCode) {
+    case KEY.OK:
+    case KEY.PLAY:
+    case KEY.PAUSE:
+      e.preventDefault()
+      void togglePlay()
+      break
+    case KEY.RIGHT:
+    case KEY.FAST_FORWARD:
+    case KEY.NEXT:
+      e.preventDefault()
+      void skip()
+      break
+  }
+}
+
+let positionTimer: ReturnType<typeof setInterval> | undefined
+
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  positionTimer = setInterval(reportPosition, 2000)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKey)
+  clearInterval(positionTimer)
+  audioPlayerRef.value?.pause()
+  spotifyPlayer.destroy()
+})
+</script>

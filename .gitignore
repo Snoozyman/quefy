@@ -30,3 +30,6 @@ session-*.md
 !.env.example
 *.part
 *.m4a
+
+# webOS TV app package (tv/dist is covered by dist above)
+dist-tv

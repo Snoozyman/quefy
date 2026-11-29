@@ -64,6 +64,7 @@ server/
   utils/              # room.ts, room-events.ts, auth.ts, spotify.ts, youtube.ts, soundcloud.ts, cookies.ts, cookie-fetcher.ts, room-store.ts (rooms.json), data-dir.ts, cookie-refresh.ts (auto-refresh on yt-dlp blocks), yt-dlp.ts (runYtDlp, waitUntilAvailable), yt-dlp-errors.ts, logger.ts
 shared/types/         # room.ts, spotify.ts — shared TypeScript types
 shared/utils/         # error.ts (errorMessage), urls.ts (media URL validation), format.ts
+tv/                   # webOS TV app (Vite + Vue, Chromium 87): pairs by QR code, reuses app/playback and app/composables; `bun run tv:install <ip>` (scripts/tv.sh)
 tests/                # room, room-store, urls, logger, yt-dlp-errors, run-yt-dlp, cookie-refresh, availability; playback/ (client playback with fakes)
 ```
 
@@ -74,6 +75,7 @@ tests/                # room, room-store, urls, logger, yt-dlp-errors, run-yt-dl
 - **`server/utils/room.ts` owns room state** — endpoints never mutate a `Room` directly; they call `togglePlay`, `skipSong`, `setPosition`, etc., then `emitRoomUpdate`. Clients get `toRoomState(room)` (never the `hostToken`)
 - **Realtime** — `GET /api/room/:id/events` is an SSE stream (`room-update`, `room-deleted`). The client polls only while the stream is down. If the host's stream closes for more than 15s, the room is paused
 - **Only the host plays audio** — guests see state; the host's browser drives YouTube/SoundCloud (`<audio>`) and Spotify (Web Playback SDK) and reports position every 2s
+- **Room player** — `room.player` (`null` = any host browser) names the one device that plays; other host devices are remotes. A TV gets a room by pairing: `POST /api/tv/pair` → QR code → the host's phone claims `/app/pair/:code` with its host token and Spotify tokens → the TV collects them once
 - **Host auth** — the `hostToken` from room creation (kept in `localStorage['quefy-hosts']`) is sent in the body of host-only endpoints. Server-wide cookie writes need `x-room-id` / `x-host-token` headers for any room's host
 - **yt-dlp input** — validate with `shared/utils/urls.ts` and always pass `'--'` before the URL/query argument
 - **Queue is hybrid** — songs have a `source` field (`youtube` | `spotify` | `soundcloud`), player switches automatically

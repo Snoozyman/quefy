@@ -1,0 +1,12 @@
+{
+  "id": "com.quefy.tv",
+  "version": "0.1.0",
+  "vendor": "Quefy",
+  "type": "web",
+  "main": "index.html",
+  "title": "Quefy",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0b0b0f",
+  "resolution": "1920x1080"
+}
