@@ -56,7 +56,7 @@
       :is-playing="roomState.isPlaying"
       :loading="audioLoading"
       @ended="onAudioEnded"
-      @error="(msg: string) => onAudioError(msg)"
+      @error="onAudioError"
       @expired="onAudioExpired"
       @play-blocked="onPlayBlocked"
     />
@@ -73,6 +73,7 @@ import type {
 import { createSpotifyStarter } from '~/playback/spotifyStart'
 import { useRoomPlayback } from '~/playback/useRoomPlayback'
 import AudioPlayer from '~/components/room/AudioPlayer.vue'
+import { songSubtitle } from '~/utils/song'
 import QrCode from './QrCode.vue'
 import { isKey, KEYS, platform } from './platform'
 
@@ -144,7 +145,10 @@ const api: PlaybackApi = {
   refreshAudio: (source) =>
     $fetch<{ url: string; title: string; durationMs: number }>(
       `/api/room/${props.roomId}/audio/refresh`,
-      { method: 'POST', body: { hostToken: hostToken(), ...source } }
+      {
+        method: 'POST',
+        body: { hostToken: hostToken(), ...source }
+      }
     ),
   reportPosition: (position) =>
     $fetch<unknown>(`/api/room/${props.roomId}/position`, {

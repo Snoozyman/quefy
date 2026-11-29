@@ -114,11 +114,12 @@ async function connectToAddress() {
 // --- Remote: arrows move between the field and the buttons -----------------
 
 function onKey(e: KeyboardEvent) {
-  const items = [
-    ...document.querySelectorAll<HTMLElement>(
+  // Array.from, not spread: NodeList is iterable only from Chromium 51.
+  const items = Array.from(
+    document.querySelectorAll<HTMLElement>(
       '.server-form input, .server-form button:not([disabled])'
     )
-  ]
+  )
   const index = items.indexOf(document.activeElement as HTMLElement)
   const inField = document.activeElement === addressInput.value
   let step = 0
