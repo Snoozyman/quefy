@@ -12,6 +12,16 @@
     </template>
     <p v-else-if="!error" class="muted">Connecting to {{ server }}…</p>
     <p v-if="error" class="error">{{ error }}</p>
+    <div class="server-line">
+      <span class="muted">Server: {{ shortServer(server) }}</span>
+      <button
+        ref="changeButton"
+        class="button small secondary"
+        @click="emit('change-server')"
+      >
+        Change server
+      </button>
+    </div>
   </main>
 </template>
 
@@ -20,9 +30,14 @@ import { errorMessage } from '#shared/utils/error'
 import type { SavedRoom } from './storage'
 import { saveHandoff } from './storage'
 import QrCode from './QrCode.vue'
+import { shortServer } from './address'
 
 defineProps<{ server: string }>()
-const emit = defineEmits<{ paired: [room: SavedRoom]; lost: [] }>()
+const emit = defineEmits<{
+  paired: [room: SavedRoom]
+  lost: []
+  'change-server': []
+}>()
 
 /** Failed tries before searching the network again: the server may have moved. */
 const MAX_FAILURES = 3
@@ -105,8 +120,21 @@ async function poll() {
   }
 }
 
-onMounted(start)
+const changeButton = ref<HTMLButtonElement>()
+
+/** Up or down selects Change server; OK then presses it. */
+function onKey(e: KeyboardEvent) {
+  if (e.keyCode !== 38 && e.keyCode !== 40) return
+  e.preventDefault()
+  changeButton.value?.focus()
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  void start()
+})
 onUnmounted(() => {
+  document.removeEventListener('keydown', onKey)
   stopped = true
   clearTimeout(timer)
 })

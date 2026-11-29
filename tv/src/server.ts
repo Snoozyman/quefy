@@ -1,5 +1,6 @@
 import { ofetch } from 'ofetch'
 import { setApiBase } from '~/utils/device'
+import { candidateUrls } from './address'
 import { discoverServer, isQuefy } from './discover'
 
 const SERVER_KEY = 'quefy-tv-server'
@@ -37,10 +38,29 @@ export async function findServer(): Promise<ServerResult> {
       return { server: base }
     }
   }
+  return searchNetwork()
+}
+
+/** Search the TV's network once, remembering a server it finds. */
+export async function searchNetwork(): Promise<ServerResult> {
   const { server, subnet } = await discoverServer()
   if (!server) return { server: null, subnet }
   saveServer(server)
   return { server }
+}
+
+/**
+ * The Quefy server at an address typed on the TV, remembered for next time,
+ * or null when none of its forms answers as Quefy.
+ */
+export async function serverAt(input: string): Promise<string | null> {
+  for (const base of candidateUrls(input)) {
+    if (await isQuefy(base, 10_000)) {
+      saveServer(base)
+      return base
+    }
+  }
+  return null
 }
 
 /**
