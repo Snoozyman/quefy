@@ -182,6 +182,10 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     if (song.id === currentPlayingId) return
     currentPlayingId = song.id
     markLoading(song)
+    // The change may come from another device (a remote's skip), with the
+    // old song still playing here: stop it now, not once the new one has
+    // loaded. keepAlive holds the audio session until then.
+    if (isAudioSong(song)) deps.audio()?.pause({ keepAlive: true })
     if (isAudioSong(song) && !song.url) {
       const prefetched = await prefetcher.resolvePending(song)
       if (song.id !== currentPlayingId) return
