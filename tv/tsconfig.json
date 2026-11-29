@@ -1,5 +1,7 @@
 {
   // The web app's config, for its auto-import types; checked by `bun run typecheck`.
   "extends": "../.nuxt/tsconfig.app.json",
-  "include": ["../.nuxt/nuxt.d.ts", "src/**/*", "vite.config.ts"]
+  "include": ["../.nuxt/nuxt.d.ts", "src/**/*", "vite.config.ts"],
+  // Vue 2 code for the Tizen build: checked by tizen/tsconfig.json.
+  "exclude": ["src/mount-vue2.ts", "tizen"]
 }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Samsung Tizen app manifest; scripts/tv.sh fills in @VERSION@. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://github.com/Snoozyman/quefy" version="@VERSION@" viewmodes="maximized">
+  <tizen:application id="QuefyTVApp.Quefy" package="QuefyTVApp" required_version="2.3"/>
+  <name>Quefy</name>
+  <icon src="icon.png"/>
+  <content src="index.html"/>
+  <!-- Any Quefy server, on the LAN (HTTP) or a public domain (HTTPS). -->
+  <access origin="*" subdomains="true"/>
+  <tizen:allow-navigation>*</tizen:allow-navigation>
+  <tizen:allow-mixed-content>true</tizen:allow-mixed-content>
+  <tizen:content-security-policy>default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src *; media-src * blob: data:; frame-src *</tizen:content-security-policy>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <!-- Media keys on the remote. -->
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <!-- webapis.network.getIp(), for searching the TV's network. -->
+  <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <feature name="http://tizen.org/feature/network.internet"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+  <tizen:profile name="tv-samsung"/>
+</widget>

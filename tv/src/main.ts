@@ -1,12 +1,8 @@
-import { createApp } from 'vue'
+// First: in the Tizen build it brings the polyfills the rest relies on.
+import { mount } from './mount'
 import App from './App.vue'
 import { installSpotifyFrameShim } from './spotify-frame-shim'
 import './style.css'
 
 installSpotifyFrameShim()
-
-const app = createApp(App)
-// AudioPlayer.vue draws its controls with the web app's PlayerCard (Nuxt UI);
-// the TV draws its own, so that part renders nothing here.
-app.component('RoomPlayerCard', { render: () => null })
-app.mount('#app')
+mount(App)

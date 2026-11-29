@@ -15,6 +15,7 @@
     "typecheck": "nuxt typecheck && vue-tsc --noEmit -p tv/tsconfig.json",
     "tv:build": "scripts/tv.sh build",
     "tv:install": "scripts/tv.sh install",
+    "tv:tizen": "scripts/tv.sh tizen",
     "test": "bun test",
     "release": "./scripts/release.sh"
   },
