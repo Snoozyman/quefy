@@ -74,7 +74,7 @@ import { createSpotifyStarter } from '~/playback/spotifyStart'
 import { useRoomPlayback } from '~/playback/useRoomPlayback'
 import AudioPlayer from '~/components/room/AudioPlayer.vue'
 import QrCode from './QrCode.vue'
-import { blockScreensaverWhile } from './screensaver'
+import { isKey, KEYS, platform } from './platform'
 
 const props = defineProps<{ roomId: string; publicUrl: string }>()
 const emit = defineEmits<{ left: [reason: string] }>()
@@ -235,16 +235,6 @@ watch(loading, (isLoading) => {
 
 // --- Remote control ---------------------------------------------------------
 
-const KEY = {
-  OK: 13,
-  RIGHT: 39,
-  PLAY: 415,
-  PAUSE: 19,
-  FAST_FORWARD: 417,
-  NEXT: 425,
-  BACK: 461
-}
-
 const STOP_CONFIRM_MS = 3000
 const confirmingStop = ref(false)
 let confirmTimer: ReturnType<typeof setTimeout> | undefined
@@ -277,23 +267,15 @@ function onBack() {
 function onKey(e: KeyboardEvent) {
   // Each key press may let Spotify's player start audio.
   spotifyPlayer.activate()
-  switch (e.keyCode) {
-    case KEY.OK:
-    case KEY.PLAY:
-    case KEY.PAUSE:
-      e.preventDefault()
-      void togglePlay()
-      break
-    case KEY.RIGHT:
-    case KEY.FAST_FORWARD:
-    case KEY.NEXT:
-      e.preventDefault()
-      void skip()
-      break
-    case KEY.BACK:
-      e.preventDefault()
-      onBack()
-      break
+  if (isKey(e, KEYS.PLAY_PAUSE)) {
+    e.preventDefault()
+    void togglePlay()
+  } else if (isKey(e, KEYS.SKIP)) {
+    e.preventDefault()
+    void skip()
+  } else if (isKey(e, KEYS.BACK)) {
+    e.preventDefault()
+    onBack()
   }
 }
 
@@ -303,7 +285,7 @@ let allowScreensaver = () => {}
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   positionTimer = setInterval(reportPosition, 2000)
-  allowScreensaver = blockScreensaverWhile(
+  allowScreensaver = platform.blockScreensaverWhile(
     () => playsHere.value && roomState.value.isPlaying
   )
 })

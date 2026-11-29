@@ -31,6 +31,7 @@ import type { SavedRoom } from './storage'
 import { saveHandoff } from './storage'
 import QrCode from './QrCode.vue'
 import { shortServer } from './address'
+import { isKey, KEYS } from './platform'
 
 defineProps<{ server: string }>()
 const emit = defineEmits<{
@@ -124,7 +125,7 @@ const changeButton = ref<HTMLButtonElement>()
 
 /** Up or down selects Change server; OK then presses it. */
 function onKey(e: KeyboardEvent) {
-  if (e.keyCode !== 38 && e.keyCode !== 40) return
+  if (!isKey(e, KEYS.UP) && !isKey(e, KEYS.DOWN)) return
   e.preventDefault()
   changeButton.value?.focus()
 }

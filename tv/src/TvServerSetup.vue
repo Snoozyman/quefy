@@ -52,6 +52,7 @@
 
 <script setup lang="ts">
 import { shortServer } from './address'
+import { isKey, KEYS } from './platform'
 import { findServer, searchNetwork, serverAt } from './server'
 
 const props = defineProps<{
@@ -112,8 +113,6 @@ async function connectToAddress() {
 
 // --- Remote: arrows move between the field and the buttons -----------------
 
-const KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40 }
-
 function onKey(e: KeyboardEvent) {
   const items = [
     ...document.querySelectorAll<HTMLElement>(
@@ -123,8 +122,8 @@ function onKey(e: KeyboardEvent) {
   const index = items.indexOf(document.activeElement as HTMLElement)
   const inField = document.activeElement === addressInput.value
   let step = 0
-  if (e.keyCode === KEY.DOWN || (e.keyCode === KEY.RIGHT && !inField)) step = 1
-  if (e.keyCode === KEY.UP || (e.keyCode === KEY.LEFT && !inField)) step = -1
+  if (isKey(e, KEYS.DOWN) || (isKey(e, KEYS.RIGHT) && !inField)) step = 1
+  if (isKey(e, KEYS.UP) || (isKey(e, KEYS.LEFT) && !inField)) step = -1
   if (!step || !items.length) return
   e.preventDefault()
   const next = index < 0 ? 0 : (index + step + items.length) % items.length
