@@ -17,7 +17,12 @@
           <span>{{ formatDurationMs(positionMs) || '0:00' }}</span>
           <span>{{ formatDurationMs(durationMs) }}</span>
         </div>
-        <p class="hint">OK: play / pause &nbsp;·&nbsp; ▶: skip</p>
+        <p class="hint">
+          OK: play / pause &nbsp;·&nbsp; ▶: skip &nbsp;·&nbsp; Back: stop here
+        </p>
+        <p v-if="confirmingStop" class="confirm">
+          Press Back again to stop playing on this TV
+        </p>
         <p v-if="error" class="error">{{ error }}</p>
       </div>
     </section>
@@ -235,7 +240,37 @@ const KEY = {
   PLAY: 415,
   PAUSE: 19,
   FAST_FORWARD: 417,
-  NEXT: 425
+  NEXT: 425,
+  BACK: 461
+}
+
+const STOP_CONFIRM_MS = 3000
+const confirmingStop = ref(false)
+let confirmTimer: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Back twice: hand the room back (any host browser plays again, e.g. the
+ * phone that sent it) and return to pairing.
+ */
+function onBack() {
+  if (!confirmingStop.value) {
+    confirmingStop.value = true
+    confirmTimer = setTimeout(
+      () => (confirmingStop.value = false),
+      STOP_CONFIRM_MS
+    )
+    return
+  }
+  clearTimeout(confirmTimer)
+  confirmingStop.value = false
+  $fetch(`/api/room/${props.roomId}/player`, {
+    method: 'POST',
+    body: { hostToken: hostToken() }
+  }).catch(() => {})
+  emit(
+    'left',
+    'Stopped playing on this TV. The room plays on your phone again.'
+  )
 }
 
 function onKey(e: KeyboardEvent) {
@@ -254,6 +289,10 @@ function onKey(e: KeyboardEvent) {
       e.preventDefault()
       void skip()
       break
+    case KEY.BACK:
+      e.preventDefault()
+      onBack()
+      break
   }
 }
 
@@ -267,6 +306,7 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('keydown', onKey)
   clearInterval(positionTimer)
+  clearTimeout(confirmTimer)
   audioPlayerRef.value?.pause()
   spotifyPlayer.destroy()
 })

@@ -75,5 +75,18 @@ function onLeft(reason: string) {
   notice.value = reason
 }
 
-onMounted(connect)
+const BACK_KEY = 461
+
+/** Back outside a room closes the app (in a room, TvRoom handles it). */
+function onKey(e: KeyboardEvent) {
+  if (e.keyCode !== BACK_KEY || room.value) return
+  e.preventDefault()
+  window.close()
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  void connect()
+})
+onUnmounted(() => document.removeEventListener('keydown', onKey))
 </script>
