@@ -14,7 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Attached to the release, so Homebrew Channel can install it by URL.
+      - name: Build TV app
+        run: bun run tv:build
+
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           make_latest: true
+          files: dist-tv/*.ipk
+          fail_on_unmatched_files: true

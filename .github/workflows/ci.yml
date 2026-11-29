@@ -27,3 +27,13 @@ jobs:
       # resolve.
       - name: Build
         run: bun run build
+
+      # The webOS TV app; download the .ipk from the run's artifacts.
+      - name: Build TV app
+        run: bun run tv:build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quefy-tv-ipk
+          path: dist-tv/*.ipk
+          if-no-files-found: error

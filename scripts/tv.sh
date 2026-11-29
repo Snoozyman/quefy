@@ -30,7 +30,7 @@ build() {
     fs.writeFileSync(f, JSON.stringify(info, null, 2) + '\n')"
   mkdir -p dist-tv
   rm -f dist-tv/*.ipk
-  npx -y -p @webos-tools/cli ares-package tv/dist -o dist-tv
+  npx -y -p @webos-tools/cli@3.2.6 ares-package tv/dist -o dist-tv
 }
 
 install() {
