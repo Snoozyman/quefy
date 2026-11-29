@@ -16,7 +16,8 @@ import {
   setPosition,
   ROOM_TTL_MS,
   setPlayer,
-  isPlayerDevice
+  isPlayerDevice,
+  bulkAddToQueue
 } from '../server/utils/room'
 
 describe('createRoom', () => {
@@ -115,6 +116,77 @@ describe('addToQueue', () => {
       addedBy: 'Alice'
     })
     expect(song).toBeNull()
+  })
+})
+
+describe('autoplay when adding to an idle room', () => {
+  const yt = (title: string) => ({
+    source: 'youtube' as const,
+    videoId: title,
+    title,
+    url: 'url',
+    addedBy: 'Alice'
+  })
+
+  test('starts the song when nothing is current and the queue is empty', () => {
+    const room = createRoom()
+    const song = addToQueue(room.id, yt('a'), { autoplay: true })
+    const r = getRoom(room.id)!
+    expect(r.currentSong?.id).toBe(song!.id)
+    expect(r.queue).toEqual([])
+    expect(r.isPlaying).toBe(true)
+    expect(r.position).toBe(0)
+  })
+
+  test('only queues without autoplay (no player connected)', () => {
+    const room = createRoom()
+    addToQueue(room.id, yt('a'))
+    const r = getRoom(room.id)!
+    expect(r.currentSong).toBeNull()
+    expect(r.queue).toHaveLength(1)
+    expect(r.isPlaying).toBe(false)
+  })
+
+  test('only queues when songs are already waiting', () => {
+    const room = createRoom()
+    addToQueue(room.id, yt('a'))
+    addToQueue(room.id, yt('b'), { autoplay: true })
+    const r = getRoom(room.id)!
+    expect(r.currentSong).toBeNull()
+    expect(r.queue).toHaveLength(2)
+    expect(r.isPlaying).toBe(false)
+  })
+
+  test('leaves a paused current song paused', () => {
+    const room = createRoom()
+    addToQueue(room.id, yt('a'))
+    togglePlay(room.id, room.hostToken)
+    togglePlay(room.id, room.hostToken)
+    addToQueue(room.id, yt('b'), { autoplay: true })
+    const r = getRoom(room.id)!
+    expect(r.currentSong?.title).toBe('a')
+    expect(r.isPlaying).toBe(false)
+    expect(r.queue).toHaveLength(1)
+  })
+
+  test('restarts a room that ran out of songs', () => {
+    const room = createRoom()
+    addToQueue(room.id, yt('a'), { autoplay: true })
+    skipSong(room.id, room.hostToken)
+    expect(getRoom(room.id)!.isPlaying).toBe(false)
+    addToQueue(room.id, yt('b'), { autoplay: true })
+    const r = getRoom(room.id)!
+    expect(r.currentSong?.title).toBe('b')
+    expect(r.isPlaying).toBe(true)
+  })
+
+  test('a bulk import starts its first song and queues the rest', () => {
+    const room = createRoom()
+    bulkAddToQueue(room.id, [yt('a'), yt('b'), yt('c')], { autoplay: true })
+    const r = getRoom(room.id)!
+    expect(r.currentSong?.title).toBe('a')
+    expect(r.queue.map((s) => s.title)).toEqual(['b', 'c'])
+    expect(r.isPlaying).toBe(true)
   })
 })
 

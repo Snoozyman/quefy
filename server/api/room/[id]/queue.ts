@@ -2,7 +2,7 @@ import { errorMessage } from '#shared/utils/error'
 import { getRoom, addToQueue } from '#server/utils/room'
 import { getAudioStreamUrl } from '#server/utils/youtube'
 import { getSoundcloudAudioStreamUrl } from '#server/utils/soundcloud'
-import { emitRoomUpdate } from '#server/utils/room-events'
+import { emitRoomUpdate, playerConnected } from '#server/utils/room-events'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -39,16 +39,20 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const song = addToQueue(id, {
-      source: 'spotify',
-      title: body.title,
-      addedBy: body.addedBy ?? 'Anonymous',
-      trackUri: body.trackUri,
-      artists: body.artists,
-      albumName: body.albumName,
-      albumImageUrl: body.albumImageUrl,
-      durationMs: body.durationMs
-    })
+    const song = addToQueue(
+      id,
+      {
+        source: 'spotify',
+        title: body.title,
+        addedBy: body.addedBy ?? 'Anonymous',
+        trackUri: body.trackUri,
+        artists: body.artists,
+        albumName: body.albumName,
+        albumImageUrl: body.albumImageUrl,
+        durationMs: body.durationMs
+      },
+      { autoplay: playerConnected(id) }
+    )
 
     if (!song)
       throw createError({
@@ -80,15 +84,19 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const song = addToQueue(id, {
-      source: 'soundcloud',
-      title: body.title || audio.title,
-      addedBy: body.addedBy ?? 'Anonymous',
-      url: audio.url,
-      trackUrl: body.trackUrl,
-      albumImageUrl: body.albumImageUrl || audio.thumbnail || '',
-      durationMs: Math.round(audio.duration * 1000)
-    })
+    const song = addToQueue(
+      id,
+      {
+        source: 'soundcloud',
+        title: body.title || audio.title,
+        addedBy: body.addedBy ?? 'Anonymous',
+        url: audio.url,
+        trackUrl: body.trackUrl,
+        albumImageUrl: body.albumImageUrl || audio.thumbnail || '',
+        durationMs: Math.round(audio.duration * 1000)
+      },
+      { autoplay: playerConnected(id) }
+    )
 
     if (!song)
       throw createError({
@@ -106,19 +114,26 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Missing videoId' })
 
   if (body.title && body.durationMs) {
-    const song = addToQueue(id, {
-      source: 'youtube',
-      title: body.title,
-      addedBy: body.addedBy ?? 'Anonymous',
-      videoId: body.videoId,
-      albumImageUrl:
-        body.albumImageUrl ||
-        `https://img.youtube.com/vi/${body.videoId}/hqdefault.jpg`,
-      durationMs: body.durationMs
-    })
+    const song = addToQueue(
+      id,
+      {
+        source: 'youtube',
+        title: body.title,
+        addedBy: body.addedBy ?? 'Anonymous',
+        videoId: body.videoId,
+        albumImageUrl:
+          body.albumImageUrl ||
+          `https://img.youtube.com/vi/${body.videoId}/hqdefault.jpg`,
+        durationMs: body.durationMs
+      },
+      { autoplay: playerConnected(id) }
+    )
 
     if (!song)
-      throw createError({ statusCode: 500, statusMessage: 'Failed to add song' })
+      throw createError({
+        statusCode: 500,
+        statusMessage: 'Failed to add song'
+      })
 
     emitRoomUpdate(id, room)
     return song
@@ -135,15 +150,19 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const song = addToQueue(id, {
-    source: 'youtube',
-    title: audio.title,
-    addedBy: body.addedBy ?? 'Anonymous',
-    videoId: body.videoId,
-    url: audio.url,
-    albumImageUrl: `https://img.youtube.com/vi/${body.videoId}/hqdefault.jpg`,
-    durationMs: Math.round(audio.duration * 1000)
-  })
+  const song = addToQueue(
+    id,
+    {
+      source: 'youtube',
+      title: audio.title,
+      addedBy: body.addedBy ?? 'Anonymous',
+      videoId: body.videoId,
+      url: audio.url,
+      albumImageUrl: `https://img.youtube.com/vi/${body.videoId}/hqdefault.jpg`,
+      durationMs: Math.round(audio.duration * 1000)
+    },
+    { autoplay: playerConnected(id) }
+  )
 
   if (!song)
     throw createError({ statusCode: 500, statusMessage: 'Failed to add song' })

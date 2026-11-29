@@ -17,7 +17,12 @@
           <span>{{ formatDurationMs(positionMs) || '0:00' }}</span>
           <span>{{ formatDurationMs(durationMs) }}</span>
         </div>
-        <p class="hint">OK: play / pause &nbsp;·&nbsp; ▶: skip</p>
+        <p class="hint">
+          OK: play / pause &nbsp;·&nbsp; ▶: skip &nbsp;·&nbsp; Back: stop here
+        </p>
+        <p v-if="confirmingStop" class="confirm">
+          Press Back again to stop playing on this TV
+        </p>
         <p v-if="error" class="error">{{ error }}</p>
       </div>
     </section>
@@ -69,6 +74,7 @@ import { createSpotifyStarter } from '~/playback/spotifyStart'
 import { useRoomPlayback } from '~/playback/useRoomPlayback'
 import AudioPlayer from '~/components/room/AudioPlayer.vue'
 import QrCode from './QrCode.vue'
+import { blockScreensaverWhile } from './screensaver'
 
 const props = defineProps<{ roomId: string; publicUrl: string }>()
 const emit = defineEmits<{ left: [reason: string] }>()
@@ -182,10 +188,12 @@ const {
   userActivated: ref(true)
 })
 
+// Show the player's errors, and clear one here once the player has.
 watch(
   () => spotifyPlayer.error.value,
-  (val) => {
+  (val, old) => {
     if (val) error.value = val
+    else if (old && error.value === old) error.value = ''
   }
 )
 
@@ -233,7 +241,37 @@ const KEY = {
   PLAY: 415,
   PAUSE: 19,
   FAST_FORWARD: 417,
-  NEXT: 425
+  NEXT: 425,
+  BACK: 461
+}
+
+const STOP_CONFIRM_MS = 3000
+const confirmingStop = ref(false)
+let confirmTimer: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Back twice: hand the room back (any host browser plays again, e.g. the
+ * phone that sent it) and return to pairing.
+ */
+function onBack() {
+  if (!confirmingStop.value) {
+    confirmingStop.value = true
+    confirmTimer = setTimeout(
+      () => (confirmingStop.value = false),
+      STOP_CONFIRM_MS
+    )
+    return
+  }
+  clearTimeout(confirmTimer)
+  confirmingStop.value = false
+  $fetch(`/api/room/${props.roomId}/player`, {
+    method: 'POST',
+    body: { hostToken: hostToken() }
+  }).catch(() => {})
+  emit(
+    'left',
+    'Stopped playing on this TV. The room plays on your phone again.'
+  )
 }
 
 function onKey(e: KeyboardEvent) {
@@ -252,19 +290,29 @@ function onKey(e: KeyboardEvent) {
       e.preventDefault()
       void skip()
       break
+    case KEY.BACK:
+      e.preventDefault()
+      onBack()
+      break
   }
 }
 
 let positionTimer: ReturnType<typeof setInterval> | undefined
+let allowScreensaver = () => {}
 
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   positionTimer = setInterval(reportPosition, 2000)
+  allowScreensaver = blockScreensaverWhile(
+    () => playsHere.value && roomState.value.isPlaying
+  )
 })
 
 onUnmounted(() => {
   document.removeEventListener('keydown', onKey)
   clearInterval(positionTimer)
+  clearTimeout(confirmTimer)
+  allowScreensaver()
   audioPlayerRef.value?.pause()
   spotifyPlayer.destroy()
 })

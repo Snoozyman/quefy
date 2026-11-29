@@ -163,6 +163,43 @@ describe('loading state', () => {
     expect(t.playback.audioLoading.value).toBe(false)
   })
 
+  test('a song change from another device stops the old song while the new one loads', async () => {
+    const t = setup(null)
+    await changeSong(t, song('youtube', { url: 'https://stream/old' }))
+    expect(t.audio.playing.value).toBe(true)
+
+    let release!: () => void
+    t.server.setRefresh(
+      () =>
+        new Promise((resolve) => {
+          release = () =>
+            resolve({ url: 'https://stream/new', title: 'x', durationMs: 1 })
+        })
+    )
+    // e.g. a phone acting as remote pressed skip: no local skip() ran.
+    void changeSong(t, song('youtube'))
+    await flush()
+    expect(t.audio.calls).toContainEqual(['pause', true])
+    expect(t.audio.playing.value).toBe(false)
+    expect(t.playback.audioLoading.value).toBe(true)
+
+    release()
+    await flush()
+    expect(t.audio.calls.at(-1)).toEqual(['play', 'https://stream/new', undefined])
+    expect(t.playback.audioLoading.value).toBe(false)
+  })
+
+  test("a new song starts from the room's position, not the old song's", async () => {
+    const t = setup(null)
+    await changeSong(t, song('youtube', { url: 'https://stream/old' }))
+    t.audio.currentTime.value = 101
+    t.room.value.position = 0
+    await changeSong(t, song('youtube'))
+    // From the start (no start time), not from 101s.
+    expect(t.audio.calls.at(-1)?.[0]).toBe('play')
+    expect(t.audio.calls.at(-1)?.[2]).toBeUndefined()
+  })
+
   test('ends when the room is paused', async () => {
     const t = setup(null)
     t.server.setRefresh(() => new Promise(() => {}))

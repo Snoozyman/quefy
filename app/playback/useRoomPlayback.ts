@@ -127,7 +127,16 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
    */
   async function refreshAndPlay(
     song: SongData,
-    { manual = false, play = true }: { manual?: boolean; play?: boolean } = {}
+    {
+      manual = false,
+      play = true,
+      newSong = false
+    }: {
+      manual?: boolean
+      play?: boolean
+      /** Starting a different song: the player's position is the old song's. */
+      newSong?: boolean
+    } = {}
   ): Promise<RefreshResult> {
     if (refreshingAudio.value) return 'busy'
     const source = audioSource(song)
@@ -155,7 +164,7 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
       if (!song.durationMs) song.durationMs = refreshed.durationMs
 
       if (play) {
-        const startTime = resumeTimeSeconds()
+        const startTime = newSong ? roomStartTime() : resumeTimeSeconds()
         void nextTick(() => {
           // Paused while the URL was resolving: don't start it.
           if (roomState.value.currentSong?.id !== song.id) return
@@ -182,6 +191,10 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     if (song.id === currentPlayingId) return
     currentPlayingId = song.id
     markLoading(song)
+    // The change may come from another device (a remote's skip), with the
+    // old song still playing here: stop it now, not once the new one has
+    // loaded. keepAlive holds the audio session until then.
+    if (isAudioSong(song)) deps.audio()?.pause({ keepAlive: true })
     if (isAudioSong(song) && !song.url) {
       const prefetched = await prefetcher.resolvePending(song)
       if (song.id !== currentPlayingId) return
@@ -214,7 +227,7 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
           deps.audio()?.play(url, startTime)
         })
       } else {
-        const result = await refreshAndPlay(song)
+        const result = await refreshAndPlay(song, { newSong: true })
         if (result === 'failed') void skip()
       }
     } catch (err: unknown) {

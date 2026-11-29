@@ -269,3 +269,9 @@ body {
   background: var(--accent);
   box-shadow: 0 0 0 6px rgba(30, 215, 96, 0.35);
 }
+
+.confirm {
+  margin-top: 24px;
+  font-size: 28px;
+  color: var(--accent);
+}
