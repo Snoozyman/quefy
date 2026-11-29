@@ -131,6 +131,15 @@ const status = computed(() => {
 
 const hostToken = () => hostData.value?.hostToken
 
+/**
+ * Older TVs (e.g. Tizen 3) may not play YouTube's usual Opus in WebM: then
+ * ask for AAC. A song queued with an Opus URL fails once here and is
+ * re-fetched this way.
+ */
+const playsOpus = !!document
+  .createElement('audio')
+  .canPlayType('audio/webm; codecs="opus"')
+
 const api: PlaybackApi = {
   togglePlay: () =>
     $fetch<PlayStateResponse>(`/api/room/${props.roomId}/play`, {
@@ -147,7 +156,7 @@ const api: PlaybackApi = {
       `/api/room/${props.roomId}/audio/refresh`,
       {
         method: 'POST',
-        body: { hostToken: hostToken(), ...source }
+        body: { hostToken: hostToken(), ...source, aac: !playsOpus }
       }
     ),
   reportPosition: (position) =>
