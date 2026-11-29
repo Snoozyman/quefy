@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Build the LG webOS TV app and, optionally, install it on a rooted TV.
+# Build the TV apps and, optionally, install the webOS one on a rooted LG TV.
 #
 #   scripts/tv.sh build
 #   scripts/tv.sh install <tv-ip>
+#   scripts/tv.sh tizen
 #
 # The app finds the Quefy server on the TV's network by itself. QUEFY_SERVER
 # (e.g. http://192.168.1.7:3000) optionally builds in a server to try first.
@@ -11,6 +12,9 @@
 # install also installs and launches it on the TV, over SSH (root, key auth)
 #         through Homebrew Channel's installer, which downloads the IPK from a
 #         short-lived HTTP server on this machine. TV_SSH_KEY picks the key.
+# tizen   writes the Samsung app, dist-tv/Quefy-<version>-tizen.wgt. It is
+#         unsigned: Samsung TVs install only packages signed for them, which
+#         installers such as Apps2Samsung do (or Tizen Studio).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,6 +35,23 @@ build() {
   mkdir -p dist-tv
   rm -f dist-tv/*.ipk
   npx -y -p @webos-tools/cli@3.2.6 ares-package tv/dist -o dist-tv
+}
+
+tizen() {
+  local out="dist-tv/Quefy-$version-tizen.wgt"
+  # Its own tools (Vue 2.7, ES5 output): see tv/tizen/vite.config.ts.
+  (cd tv/tizen && bun install --frozen-lockfile &&
+    ../../node_modules/.bin/tsc -p tsconfig.json &&
+    QUEFY_SERVER="${QUEFY_SERVER:-}" npm_package_version="$version" \
+      ./node_modules/.bin/vite build)
+  # The webOS manifest and icons come along from tv/public.
+  rm -f tv/tizen/dist/appinfo.json tv/tizen/dist/icon.png
+  mv tv/tizen/dist/largeIcon.png tv/tizen/dist/icon.png
+  sed "s/@VERSION@/$version/" tv/tizen/config.xml >tv/tizen/dist/config.xml
+  mkdir -p dist-tv
+  rm -f dist-tv/*.wgt
+  (cd tv/tizen/dist && zip -q -r -X "../../../$out" .)
+  echo "Built $out (unsigned)"
 }
 
 install() {
@@ -61,5 +82,6 @@ install() {
 case "$cmd" in
   build) build ;;
   install) build && install ;;
-  *) echo "usage: scripts/tv.sh build|install [tv-ip]" >&2; exit 1 ;;
+  tizen) tizen ;;
+  *) echo "usage: scripts/tv.sh build|install [tv-ip]|tizen" >&2; exit 1 ;;
 esac

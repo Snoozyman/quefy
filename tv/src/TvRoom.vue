@@ -56,7 +56,7 @@
       :is-playing="roomState.isPlaying"
       :loading="audioLoading"
       @ended="onAudioEnded"
-      @error="(msg: string) => onAudioError(msg)"
+      @error="onAudioError"
       @expired="onAudioExpired"
       @play-blocked="onPlayBlocked"
     />
@@ -73,8 +73,9 @@ import type {
 import { createSpotifyStarter } from '~/playback/spotifyStart'
 import { useRoomPlayback } from '~/playback/useRoomPlayback'
 import AudioPlayer from '~/components/room/AudioPlayer.vue'
+import { songSubtitle } from '~/utils/song'
 import QrCode from './QrCode.vue'
-import { blockScreensaverWhile } from './screensaver'
+import { isKey, KEYS, platform } from './platform'
 
 const props = defineProps<{ roomId: string; publicUrl: string }>()
 const emit = defineEmits<{ left: [reason: string] }>()
@@ -130,6 +131,15 @@ const status = computed(() => {
 
 const hostToken = () => hostData.value?.hostToken
 
+/**
+ * Older TVs (e.g. Tizen 3) may not play YouTube's usual Opus in WebM: then
+ * ask for AAC. A song queued with an Opus URL fails once here and is
+ * re-fetched this way.
+ */
+const playsOpus = !!document
+  .createElement('audio')
+  .canPlayType('audio/webm; codecs="opus"')
+
 const api: PlaybackApi = {
   togglePlay: () =>
     $fetch<PlayStateResponse>(`/api/room/${props.roomId}/play`, {
@@ -144,7 +154,10 @@ const api: PlaybackApi = {
   refreshAudio: (source) =>
     $fetch<{ url: string; title: string; durationMs: number }>(
       `/api/room/${props.roomId}/audio/refresh`,
-      { method: 'POST', body: { hostToken: hostToken(), ...source } }
+      {
+        method: 'POST',
+        body: { hostToken: hostToken(), ...source, aac: !playsOpus }
+      }
     ),
   reportPosition: (position) =>
     $fetch<unknown>(`/api/room/${props.roomId}/position`, {
@@ -235,16 +248,6 @@ watch(loading, (isLoading) => {
 
 // --- Remote control ---------------------------------------------------------
 
-const KEY = {
-  OK: 13,
-  RIGHT: 39,
-  PLAY: 415,
-  PAUSE: 19,
-  FAST_FORWARD: 417,
-  NEXT: 425,
-  BACK: 461
-}
-
 const STOP_CONFIRM_MS = 3000
 const confirmingStop = ref(false)
 let confirmTimer: ReturnType<typeof setTimeout> | undefined
@@ -277,23 +280,15 @@ function onBack() {
 function onKey(e: KeyboardEvent) {
   // Each key press may let Spotify's player start audio.
   spotifyPlayer.activate()
-  switch (e.keyCode) {
-    case KEY.OK:
-    case KEY.PLAY:
-    case KEY.PAUSE:
-      e.preventDefault()
-      void togglePlay()
-      break
-    case KEY.RIGHT:
-    case KEY.FAST_FORWARD:
-    case KEY.NEXT:
-      e.preventDefault()
-      void skip()
-      break
-    case KEY.BACK:
-      e.preventDefault()
-      onBack()
-      break
+  if (isKey(e, KEYS.PLAY_PAUSE)) {
+    e.preventDefault()
+    void togglePlay()
+  } else if (isKey(e, KEYS.SKIP)) {
+    e.preventDefault()
+    void skip()
+  } else if (isKey(e, KEYS.BACK)) {
+    e.preventDefault()
+    onBack()
   }
 }
 
@@ -303,7 +298,7 @@ let allowScreensaver = () => {}
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   positionTimer = setInterval(reportPosition, 2000)
-  allowScreensaver = blockScreensaverWhile(
+  allowScreensaver = platform.blockScreensaverWhile(
     () => playsHere.value && roomState.value.isPlaying
   )
 })

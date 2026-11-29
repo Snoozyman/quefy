@@ -1,6 +1,8 @@
+import { platform } from './platform'
+
 /**
  * Finds a Quefy server on the TV's network, so the app works without a
- * server built in: ask webOS for the TV's address, then try every host of
+ * server built in: ask the TV for its address, then try every host of
  * its /24 subnet on Quefy's usual ports for `/api/health`.
  */
 
@@ -8,40 +10,6 @@
 const PORTS = [3000, 80]
 const PROBE_TIMEOUT_MS = 1500
 const CONCURRENCY = 48
-
-interface PalmBridge {
-  onservicecallback: (message: string) => void
-  call: (uri: string, params: string) => void
-}
-
-interface NetworkStatus {
-  wired?: { state?: string; ipAddress?: string }
-  wifi?: { state?: string; ipAddress?: string }
-}
-
-/** The TV's IPv4 address, from webOS's connection manager. */
-export function tvAddress(): Promise<string | null> {
-  const Bridge = (globalThis as { PalmServiceBridge?: new () => PalmBridge })
-    .PalmServiceBridge
-  if (!Bridge) return Promise.resolve(null)
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), 4000)
-    const bridge = new Bridge()
-    bridge.onservicecallback = (message) => {
-      clearTimeout(timer)
-      try {
-        const status = JSON.parse(message) as NetworkStatus
-        const link = [status.wired, status.wifi].find(
-          (l) => l?.state === 'connected' && l.ipAddress
-        )
-        resolve(link?.ipAddress ?? null)
-      } catch {
-        resolve(null)
-      }
-    }
-    bridge.call('luna://com.webos.service.connectionmanager/getStatus', '{}')
-  })
-}
 
 /** Whether a Quefy server answers at `base` (e.g. http://192.168.1.7:3000). */
 export async function isQuefy(
@@ -74,7 +42,7 @@ export async function discoverServer(): Promise<{
   server: string | null
   subnet: string | null
 }> {
-  const ip = await tvAddress()
+  const ip = await platform.tvAddress()
   if (!ip) return { server: null, subnet: null }
   const parts = ip.split('.')
   const prefix = parts.slice(0, 3).join('.')

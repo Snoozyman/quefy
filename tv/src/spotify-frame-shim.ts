@@ -47,14 +47,19 @@ function watchFrame(frame: HTMLIFrameElement) {
 }
 
 export function installSpotifyFrameShim() {
+  // Older engines (Tizen 3's Chromium 47) have no AbortSignal at all; their
+  // fetch ignores the SDK's own signal object, so the SDK works there as is.
+  if (typeof AbortSignal === 'undefined') return
   if (typeof (AbortSignal as { timeout?: unknown }).timeout === 'function')
     return
   new MutationObserver((records) => {
     for (const record of records) {
-      record.addedNodes.forEach((node) => {
+      // Indexed: NodeList.forEach needs Chromium 51.
+      for (let i = 0; i < record.addedNodes.length; i++) {
+        const node = record.addedNodes[i]
         // The SDK may set the frame's src after adding it.
         if (node instanceof HTMLIFrameElement) watchFrame(node)
-      })
+      }
     }
   }).observe(document.documentElement, { childList: true, subtree: true })
 }

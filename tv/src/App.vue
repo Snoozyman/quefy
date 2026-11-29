@@ -29,6 +29,7 @@
 import TvPairing from './TvPairing.vue'
 import TvRoom from './TvRoom.vue'
 import TvServerSetup from './TvServerSetup.vue'
+import { isKey, KEYS, platform } from './platform'
 import { useServer } from './server'
 import { forgetRoom, savedRoom, type SavedRoom } from './storage'
 
@@ -57,19 +58,20 @@ function onLeft(reason: string) {
   notice.value = reason
 }
 
-const BACK_KEY = 461
-
 /**
  * Back outside a room: leave the server screen when changing servers, else
  * close the app. In a room, TvRoom handles it.
  */
 function onKey(e: KeyboardEvent) {
-  if (e.keyCode !== BACK_KEY || (room.value && !changingServer.value)) return
+  if (!isKey(e, KEYS.BACK) || (room.value && !changingServer.value)) return
   e.preventDefault()
   if (changingServer.value && server.value) changingServer.value = false
-  else window.close()
+  else platform.exit()
 }
 
-onMounted(() => document.addEventListener('keydown', onKey))
+onMounted(() => {
+  platform.setup()
+  document.addEventListener('keydown', onKey)
+})
 onUnmounted(() => document.removeEventListener('keydown', onKey))
 </script>

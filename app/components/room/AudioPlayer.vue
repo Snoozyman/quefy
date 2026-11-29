@@ -34,6 +34,9 @@
 <script lang="ts" setup>
 import Hls from 'hls.js'
 import type { SongData } from '#shared/types/room'
+// Imported, not auto-imported: the Vue 2 TV build resolves template names
+// only from the script.
+import { songSubtitle } from '~/utils/song'
 
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='
 

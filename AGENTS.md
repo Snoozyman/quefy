@@ -64,7 +64,7 @@ server/
   utils/              # room.ts, room-events.ts, auth.ts, spotify.ts, youtube.ts, soundcloud.ts, cookies.ts, cookie-fetcher.ts, room-store.ts (rooms.json), data-dir.ts, cookie-refresh.ts (auto-refresh on yt-dlp blocks), yt-dlp.ts (runYtDlp, waitUntilAvailable), yt-dlp-errors.ts, logger.ts
 shared/types/         # room.ts, spotify.ts — shared TypeScript types
 shared/utils/         # error.ts (errorMessage), urls.ts (media URL validation), format.ts
-tv/                   # webOS TV app (Vite + Vue, Chromium 87): pairs by QR code, reuses app/playback and app/composables; `bun run tv:install <ip>` (scripts/tv.sh)
+tv/                   # TV app (Vite + Vue): pairs by QR code, reuses app/playback and app/composables. webOS: Vue 3, Chromium 87, `bun run tv:install <ip>`. Tizen (tv/tizen, own package.json): Vue 2.7 + ES5 for Chromium 47, `bun run tv:tizen`. TV APIs behind tv/src/platform (scripts/tv.sh)
 tests/                # room, room-store, urls, logger, yt-dlp-errors, run-yt-dlp, cookie-refresh, availability; playback/ (client playback with fakes)
 ```
 

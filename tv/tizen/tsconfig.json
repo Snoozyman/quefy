@@ -1,0 +1,16 @@
+{
+  // The Tizen-only start module, against Vue 2.7 (tv/tizen/node_modules);
+  // everything else is checked by ../tsconfig.json.
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2020", "DOM"],
+    "types": [],
+    "paths": { "vue": ["./node_modules/vue"] }
+  },
+  "files": ["../src/mount-vue2.ts", "polyfills.d.ts"]
+}

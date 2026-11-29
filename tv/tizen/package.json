@@ -1,0 +1,14 @@
+{
+  "name": "quefy-tv-tizen",
+  "private": true,
+  "description": "Build tools for the Samsung Tizen TV app (Vue 2.7, ES5). Kept apart from the root so Vue 2's compiler never replaces Vue 3's.",
+  "devDependencies": {
+    "@vitejs/plugin-legacy": "7.2.1",
+    "@vitejs/plugin-vue2": "2.3.4",
+    "abortcontroller-polyfill": "1.7.8",
+    "postcss-custom-properties": "15.0.5",
+    "terser": "5.51.4",
+    "vite": "7.3.3",
+    "vue": "2.7.16"
+  }
+}
