@@ -4,6 +4,55 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.2.0] - 2026-11-29
+
+### Commits
+
+- [`58e1b85`](https://github.com/Snoozyman/quefy/commit/58e1b85fef340c50704e4061671be9bf60721d83) fix: show the Spotify song in OS media widgets, not the SDK frame
+- [`e6734b1`](https://github.com/Snoozyman/quefy/commit/e6734b11c55432b7e35bf383a9fa810491358db4) feat: show loading state while a song's stream is being prepared
+- [`b00ad4a`](https://github.com/Snoozyman/quefy/commit/b00ad4a162abcf20d13988346cd70d8907edcf31) fix: let OS media controls pause, play and skip Spotify songs
+- [`0a63cc5`](https://github.com/Snoozyman/quefy/commit/0a63cc5212425a3740aec044a35fc11c5d23b930) fix: stop labelling cover art as PNG in media session metadata
+- [`3a6dd7e`](https://github.com/Snoozyman/quefy/commit/3a6dd7e4ba385c09ef85e3e91a745697d46aff5b) fix: sync the media widget's length, position and seeking with Spotify
+- [`9b28fb7`](https://github.com/Snoozyman/quefy/commit/9b28fb7f774941a57a2423312643d7d83c687d9a) refactor: move room playback out of the page into app/playback
+- [`7bbcb15`](https://github.com/Snoozyman/quefy/commit/7bbcb15e3a7d82de351ea498e3892494ba3bf591) test: cover prefetch, Spotify start and room playback logic
+- [`f429c36`](https://github.com/Snoozyman/quefy/commit/f429c36008e61c1371909b9b10e9a8f3cbe73545) feat: save rooms to disk so they survive restarts
+- [`2339ae2`](https://github.com/Snoozyman/quefy/commit/2339ae2bfe362f2136567d29584bc0f29bcd81af) docs: describe the playback modules and saved rooms in AGENTS.md
+- [`0884781`](https://github.com/Snoozyman/quefy/commit/08847816a32fe1c65c783b34e36b97e52a2aa04b) ci: run lint and the production build in CI
+- [`3083f6c`](https://github.com/Snoozyman/quefy/commit/3083f6c9413f6e67074327ef14182d75087f57a5) feat: add a health endpoint and Docker HEALTHCHECK
+- [`7e75954`](https://github.com/Snoozyman/quefy/commit/7e75954846d69fd4a0613e0c6f3e84b905615723) feat: update yt-dlp at container start and run as a non-root user
+- [`1e49d70`](https://github.com/Snoozyman/quefy/commit/1e49d70207c0d85a61f2e816221f1aedd5a1ca74) chore: keep the healthcheck out of the request log
+- [`c4f210a`](https://github.com/Snoozyman/quefy/commit/c4f210a36ec15d6a21caf93bd0c7867fbe0cdfb9) fix: renew an expired Spotify token instead of asking to reconnect
+- [`2a7ff04`](https://github.com/Snoozyman/quefy/commit/2a7ff04a2060cfc6002dd4b21a4d7589e4f16251) fix: make the media anchor audible to Chrome and replace it without a gap
+- [`8329162`](https://github.com/Snoozyman/quefy/commit/832916221d4f8ea936a7e538015672f4b1b8012c) fix: warm up Spotify so its first song is audible with the screen off
+- [`7da97c1`](https://github.com/Snoozyman/quefy/commit/7da97c1364542fcbb052a3753980050fd4ed9089) fix: keep Chrome's network alive through the switch to a Spotify song
+- [`d256b19`](https://github.com/Snoozyman/quefy/commit/d256b194b86607e23d035dfe46b4e5224160e96c) fix: answer CORS preflight requests for the API
+- [`b4bb618`](https://github.com/Snoozyman/quefy/commit/b4bb61813e35f0d3dc2ad92338dd642d2d7a894a) feat: let a room choose which device plays its audio
+- [`764543e`](https://github.com/Snoozyman/quefy/commit/764543e14aae6f5243ae1659b4980f0c15ac35ee) feat: pair a TV with a room from the host's phone
+- [`dfad793`](https://github.com/Snoozyman/quefy/commit/dfad7932cfecf9d944f530cccec9001e5ac0cec5) feat: make the phone a remote while the room plays on a TV
+- [`6471b46`](https://github.com/Snoozyman/quefy/commit/6471b46a81243c252bd484b5489af5e9ec56568f) feat: add the phone page that sends a room to a TV
+- [`d12d893`](https://github.com/Snoozyman/quefy/commit/d12d8937e1cb137c942414c59d89dcdff070a7e8) feat: add a webOS TV app that plays a room sent from a phone
+- [`d592e44`](https://github.com/Snoozyman/quefy/commit/d592e44b8bb636387f531e7cf9350f1a3575d16b) fix: let Spotify fetch its license in the TV's Chromium 87
+- [`8cf3049`](https://github.com/Snoozyman/quefy/commit/8cf30491749ea2c1888a4202374d0eae2674d27c) docs: describe the TV app and room player
+- [`eebb7cc`](https://github.com/Snoozyman/quefy/commit/eebb7ccec1beb050e813da341f32293d8345fce6) feat: let the TV app find the Quefy server on its network
+- [`9c0be3a`](https://github.com/Snoozyman/quefy/commit/9c0be3ac8d35f1be0df5b55a338007f3efda83de) ci: build the TV app's .ipk and attach it to releases
+- [`d2cb14a`](https://github.com/Snoozyman/quefy/commit/d2cb14afd73fae727f726d46981a5b8702cfd305) docs: point to the prebuilt TV app package
+- [`e6825f8`](https://github.com/Snoozyman/quefy/commit/e6825f86fbb3b40a49e5bf0084d87b0c599d1f9d) feat: start playing when a song is added to an idle room
+- [`705bbb0`](https://github.com/Snoozyman/quefy/commit/705bbb08136e85fa12705f9ffff403c4870b3e1b) fix: clear Spotify errors the player has recovered from
+- [`cafd61a`](https://github.com/Snoozyman/quefy/commit/cafd61a83c5cf9b0af359e01493f204d089eeb2f) feat: let the TV remote's Back button stop playing on the TV
+- [`f6a58f6`](https://github.com/Snoozyman/quefy/commit/f6a58f6787bc60d4c98f36b10b4e38f8e5e868de) fix: declare the TV app's network permission for webOS
+- [`2dad748`](https://github.com/Snoozyman/quefy/commit/2dad74855f18cb4b9d12ab940906e1aafb410e30) feat: keep the TV's screensaver off while the room plays
+- [`fe11135`](https://github.com/Snoozyman/quefy/commit/fe111358e33b5c742706bc57848529c8db910e32) fix: stop the old song when another device changes the song
+- [`c11ce51`](https://github.com/Snoozyman/quefy/commit/c11ce51bb6baa6fcdd180a9658bb7771dd80a875) fix: start a new song from its start, not the old song's position
+- [`69e676b`](https://github.com/Snoozyman/quefy/commit/69e676b8c39c45da104c5315b6f01a08825a6cf0) feat: let the TV app connect to a server address typed on the remote
+- [`1d33e2d`](https://github.com/Snoozyman/quefy/commit/1d33e2d788bfc35f40810649631965d2efa8c5c1) docs: describe choosing the TV app's server
+- [`68993a3`](https://github.com/Snoozyman/quefy/commit/68993a3643b745d4985f999f1efefdda093a3df7) refactor: put the TV app's platform APIs behind one interface
+- [`0097f2d`](https://github.com/Snoozyman/quefy/commit/0097f2d577c2e5c437998573b5ed7c81b3688fd4) feat: let a player ask for AAC YouTube audio
+- [`32f7d9a`](https://github.com/Snoozyman/quefy/commit/32f7d9a6b474d573bc9e19ee890647d5512401a3) refactor: keep the TV app within what Chromium 47 supports
+- [`278df66`](https://github.com/Snoozyman/quefy/commit/278df66ec2dae95d5b33b68abfe5bcf309a45ec3) feat: ask for AAC audio on TVs that cannot play Opus
+- [`d22a311`](https://github.com/Snoozyman/quefy/commit/d22a311996d917c921c8041a650770520b378d48) feat: build the TV app for Samsung Tizen TVs
+- [`1f9b2df`](https://github.com/Snoozyman/quefy/commit/1f9b2dfc1524d11f3667674f376b2e2bc17df041) ci: build the Samsung .wgt and attach it to releases
+- [`c59334d`](https://github.com/Snoozyman/quefy/commit/c59334d50fd0811c98a86d7e258e17b1979b1c33) docs: describe the Samsung TV app
+
 ## [0.1.2] - 2026-11-27
 
 ### Commits
