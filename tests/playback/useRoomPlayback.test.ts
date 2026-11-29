@@ -189,6 +189,17 @@ describe('loading state', () => {
     expect(t.playback.audioLoading.value).toBe(false)
   })
 
+  test("a new song starts from the room's position, not the old song's", async () => {
+    const t = setup(null)
+    await changeSong(t, song('youtube', { url: 'https://stream/old' }))
+    t.audio.currentTime.value = 101
+    t.room.value.position = 0
+    await changeSong(t, song('youtube'))
+    // From the start (no start time), not from 101s.
+    expect(t.audio.calls.at(-1)?.[0]).toBe('play')
+    expect(t.audio.calls.at(-1)?.[2]).toBeUndefined()
+  })
+
   test('ends when the room is paused', async () => {
     const t = setup(null)
     t.server.setRefresh(() => new Promise(() => {}))
