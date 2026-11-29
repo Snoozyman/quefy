@@ -14,7 +14,9 @@ import {
   toRoomState,
   reorderQueue,
   setPosition,
-  ROOM_TTL_MS
+  ROOM_TTL_MS,
+  setPlayer,
+  isPlayerDevice
 } from '../server/utils/room'
 
 describe('createRoom', () => {
@@ -371,5 +373,31 @@ describe('reorderQueue', () => {
     const a = addToQueue(room.id, { source: 'youtube', title: 'A', addedBy: 'x' })!
     addToQueue(room.id, { source: 'youtube', title: 'B', addedBy: 'x' })
     expect(reorderQueue(room.id, [a.id, a.id], room.hostToken)).toBe(false)
+  })
+})
+
+describe('room player', () => {
+  test('new rooms play on any host device', () => {
+    const room = createRoom()
+    expect(toRoomState(room).player).toBeNull()
+    expect(isPlayerDevice(room, undefined)).toBe(true)
+    expect(isPlayerDevice(room, 'phone')).toBe(true)
+  })
+
+  test('once a player is chosen, only it plays', () => {
+    const room = createRoom()
+    expect(setPlayer(room.id, { id: 'tv', name: 'TV' })).toBe(true)
+    expect(toRoomState(room).player).toEqual({ id: 'tv', name: 'TV' })
+    expect(isPlayerDevice(room, 'tv')).toBe(true)
+    expect(isPlayerDevice(room, 'phone')).toBe(false)
+    expect(isPlayerDevice(room, undefined)).toBe(false)
+    setPlayer(room.id, null)
+    expect(isPlayerDevice(room, 'phone')).toBe(true)
+  })
+
+  test('rooms saved before players existed read as no player', () => {
+    const room = createRoom()
+    delete room.player
+    expect(toRoomState(room).player).toBeNull()
   })
 })

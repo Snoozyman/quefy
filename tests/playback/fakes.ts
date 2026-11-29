@@ -40,7 +40,8 @@ export function roomState(
     isPlaying,
     spotifyConnected: true,
     createdAt: 0,
-    position: 0
+    position: 0,
+    player: null
   })
 }
 

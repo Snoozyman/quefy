@@ -13,7 +13,8 @@ export function useRoomState(roomId: Ref<string>) {
     isPlaying: false,
     spotifyConnected: false,
     createdAt: 0,
-    position: 0
+    position: 0,
+    player: null
   })
 
   const hostData = ref<{ roomId: string; hostToken: string } | null>(null)
