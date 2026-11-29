@@ -11,6 +11,8 @@ interface StoredAuth {
 }
 
 let loaded = false
+/** A refresh in progress, shared by concurrent callers. */
+let refreshing: Promise<boolean> | null = null
 const auth = ref<StoredAuth | null>(null)
 const loading = ref(false)
 
@@ -98,19 +100,28 @@ export function useSpotifyAuth() {
     return Date.now() < auth.value.expiresAt
   })
 
-  async function refreshToken(): Promise<boolean> {
-    if (!auth.value?.refreshToken) return false
-    try {
-      const tokens = await $fetch<TokenResponse>('/api/spotify/refresh', {
-        method: 'POST',
-        body: { refreshToken: auth.value.refreshToken }
+  /** Logged in, possibly with an expired access token that can be refreshed. */
+  const hasSession = computed(() => !!auth.value?.refreshToken)
+
+  function refreshToken(): Promise<boolean> {
+    const refresh = auth.value?.refreshToken
+    if (!refresh) return Promise.resolve(false)
+    refreshing ??= $fetch<TokenResponse>('/api/spotify/refresh', {
+      method: 'POST',
+      body: { refreshToken: refresh }
+    })
+      .then((tokens) => {
+        save(tokens)
+        return true
       })
-      save(tokens)
-      return true
-    } catch {
-      clear()
-      return false
-    }
+      .catch(() => {
+        clear()
+        return false
+      })
+      .finally(() => {
+        refreshing = null
+      })
+    return refreshing
   }
 
   function getAccessToken(): string | null {
@@ -123,6 +134,7 @@ export function useSpotifyAuth() {
     auth: readonly(auth),
     loading: readonly(loading),
     isAuthenticated,
+    hasSession,
     login,
     consumeOAuthState,
     logout,

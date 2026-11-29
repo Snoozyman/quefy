@@ -110,10 +110,13 @@ export function useMediaSession(deps: MediaSessionDeps) {
     durationMs: spotify.duration.value,
     positionMs: spotify.position.value
   })
+  // Active while the room plays a Spotify song, even if Spotify itself is
+  // briefly paused (stalled): the anchor also keeps the page running in the
+  // background so the stall can be recovered.
   const anchorActive = () =>
     isHost.value &&
     roomState.value.currentSong?.source === 'spotify' &&
-    !spotify.paused.value
+    roomState.value.isPlaying
 
   // Widgets follow the most recently started player. The Spotify frame
   // (re)starts its audio a moment after it reports playing: on resume, on a
@@ -175,6 +178,14 @@ export function useMediaSession(deps: MediaSessionDeps) {
     ],
     () => updatePosition(roomState.value.currentSong)
   )
+  // An anchor started early for a coming Spotify song (keepAliveForSpotify)
+  // must stop if the room moves on to a different kind of song instead.
+  watch(
+    () => roomState.value.currentSong?.id,
+    () => {
+      if (!anchorActive()) setMediaSessionAnchor(false)
+    }
+  )
   watch(
     anchorActive,
     (active) => {
@@ -188,6 +199,7 @@ export function useMediaSession(deps: MediaSessionDeps) {
     () => [spotify.duration.value, spotify.position.value] as const,
     ([durationMs, positionMs]) => {
       if (roomState.value.currentSong?.source !== 'spotify') return
+      if (spotify.paused.value) return
       syncMediaSessionAnchor(durationMs, positionMs)
     }
   )

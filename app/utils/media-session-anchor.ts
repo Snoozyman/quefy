@@ -2,7 +2,7 @@
  * Spotify's Web Playback SDK plays audio inside its own hidden iframe, so the
  * browser (and OS media widgets such as KDE's or Chrome's media controls)
  * attribute playback to that frame and show "Spotify Embedded Player"
- * instead of our Media Session metadata. Playing a silent, looping audio
+ * instead of our Media Session metadata. Playing a (practically) silent, looping audio
  * element in the page itself gives those widgets a player of ours to follow,
  * so the song info set via `navigator.mediaSession` is shown.
  *
@@ -17,8 +17,8 @@
 
 const MIN_SECONDS = 10
 /**
- * Low rate keeps a 5-minute clip of silence around 900 KB. 3000 Hz is the
- * lowest rate Chrome decodes; below it the clip fails to load.
+ * Low rate keeps a 5-minute clip around 1.8 MB. 3000 Hz is the lowest rate
+ * Chrome decodes; below it the clip fails to load.
  */
 const SAMPLE_RATE = 3000
 /** Re-seek the anchor when it drifts further than this from Spotify. */
@@ -28,9 +28,20 @@ let audio: HTMLAudioElement | null = null
 let objectUrl: string | null = null
 let anchorSeconds = 0
 
-/** A mono 8-bit PCM WAV of silence (8-bit PCM silence is 128). */
-function silentWav(seconds: number): Blob {
-  const dataSize = seconds * SAMPLE_RATE
+/**
+ * Not digital silence: a 20 Hz tone at about -60 dBFS. That is inaudible on
+ * phone and laptop speakers, but above the level (~-72 dBFS) at which Chrome
+ * counts a page as audible. Android Chrome freezes a locked page that plays
+ * only silence; while Spotify plays in its own frame, this keeps our page
+ * running (track end, next song, position reports).
+ */
+const TONE_HZ = 20
+const TONE_AMPLITUDE = 32 // of 32767: ~ -60 dBFS
+
+/** A mono 16-bit PCM WAV of the quiet tone; loops seamlessly per second. */
+function quietWav(seconds: number): Blob {
+  const samples = seconds * SAMPLE_RATE
+  const dataSize = samples * 2
   const buf = new ArrayBuffer(44 + dataSize)
   const v = new DataView(buf)
   const str = (offset: number, s: string) => {
@@ -44,12 +55,15 @@ function silentWav(seconds: number): Blob {
   v.setUint16(20, 1, true) // PCM
   v.setUint16(22, 1, true) // mono
   v.setUint32(24, SAMPLE_RATE, true)
-  v.setUint32(28, SAMPLE_RATE, true) // byte rate
-  v.setUint16(32, 1, true) // block align
-  v.setUint16(34, 8, true) // bits per sample
+  v.setUint32(28, SAMPLE_RATE * 2, true) // byte rate
+  v.setUint16(32, 2, true) // block align
+  v.setUint16(34, 16, true) // bits per sample
   str(36, 'data')
   v.setUint32(40, dataSize, true)
-  new Uint8Array(buf, 44).fill(128)
+  for (let i = 0; i < samples; i++) {
+    const s = Math.sin((2 * Math.PI * TONE_HZ * i) / SAMPLE_RATE)
+    v.setInt16(44 + i * 2, Math.round(TONE_AMPLITUDE * s), true)
+  }
   return new Blob([buf], { type: 'audio/wav' })
 }
 
@@ -80,11 +94,13 @@ function toSeconds(durationMs?: number): number {
   return Math.max(MIN_SECONDS, Math.ceil((durationMs ?? 0) / 1000))
 }
 
-/** Replace the anchor with one `seconds` long (the old one is discarded). */
+/**
+ * Make a new anchor `seconds` long. The previous one is left to the caller
+ * (see retire), so a replacement can start before the old one stops.
+ */
 function create(seconds: number): HTMLAudioElement {
-  discard()
   anchorSeconds = seconds
-  objectUrl = URL.createObjectURL(silentWav(seconds))
+  objectUrl = URL.createObjectURL(quietWav(seconds))
   const el = new Audio(objectUrl)
   // Looping (not ending) so reaching the end never reads as a user pause.
   el.loop = true
@@ -109,12 +125,17 @@ function create(seconds: number): HTMLAudioElement {
   return el
 }
 
+/** Stop and remove a replaced (or the current) anchor element. */
+function retire(el: HTMLAudioElement | null, url: string | null) {
+  if (!el) return
+  pauseOwn(el)
+  el.remove()
+  if (url) URL.revokeObjectURL(url)
+}
+
 function discard() {
-  if (!audio) return
-  pauseOwn(audio)
-  audio.remove()
+  retire(audio, objectUrl)
   audio = null
-  if (objectUrl) URL.revokeObjectURL(objectUrl)
   objectUrl = null
 }
 
@@ -159,8 +180,25 @@ export function setMediaSessionAnchor(
     if (audio) pauseOwn(audio)
     return
   }
-  const seconds = toSeconds(durationMs)
-  const el = !audio || seconds !== anchorSeconds ? create(seconds) : audio
+  const known = !!durationMs && durationMs > 0
+  // Length not known yet (Spotify hasn't loaded the track): keep an anchor
+  // that is already playing, e.g. one started early for a coming switch.
+  if (!known && audio && !audio.paused && !restart) return
+  const seconds = known ? toSeconds(durationMs) : toSeconds()
+  let el = audio
+  if (!el || seconds !== anchorSeconds) {
+    // Start the replacement before stopping the old one: on Android, a
+    // moment with no page audio playing lets Chrome drop its media
+    // foreground service, and with the screen off it can't get it back
+    // (Android then cuts Chrome's network and Spotify stalls).
+    const old = audio
+    const oldUrl = objectUrl
+    el = create(seconds)
+    seekOwn(el, Math.min(positionMs / 1000, seconds - 0.5))
+    playOwn(el)
+    retire(old, oldUrl)
+    return
+  }
   if (restart) pauseOwn(el)
   seekOwn(el, Math.min(positionMs / 1000, seconds - 0.5))
   playOwn(el)

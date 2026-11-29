@@ -19,6 +19,12 @@ export const PREFETCH_AFTER_S = 5
 export const PREFETCH_LEAD_S = 30
 /** Automatic stream refreshes per song before asking the user. */
 export const RETRY_LIMIT = 2
+/** Start the anchor this long before an audio song ends into a Spotify one. */
+export const KEEP_ALIVE_LEAD_S = 4
+/** How long Spotify may sit paused on its own before the song is re-sent. */
+export const SPOTIFY_STALL_MS = 3000
+/** Re-sends per Spotify song before asking the user to press play. */
+export const SPOTIFY_STALL_RETRIES = 3
 
 export interface RoomPlaybackDeps {
   roomState: Ref<RoomState>
@@ -32,6 +38,21 @@ export interface RoomPlaybackDeps {
   api: PlaybackApi
   /** The user has interacted with the page (autoplay is allowed). */
   userActivated: Readonly<Ref<boolean>>
+  /** Spotify warm-up (see createSpotifyStarter); omitted in some tests. */
+  spotifyWarmUp?: {
+    warmUp: (trackUri: string) => Promise<void>
+    markPrimed: () => void
+  }
+  /** Whether the page is visible (screen on, tab in front). */
+  pageVisible?: () => boolean
+  /** Overrides SPOTIFY_STALL_MS (tests). */
+  spotifyStallMs?: number
+  /**
+   * Start the page's quiet anchor audio before the audio element stops for
+   * a Spotify song, so the page never goes silent at the switch (see
+   * media-session-anchor). `durationMs` is the Spotify song's length.
+   */
+  keepAliveForSpotify?: (durationMs?: number) => void
 }
 
 type RefreshResult = 'played' | 'stale' | 'exhausted' | 'failed' | 'busy'
@@ -168,6 +189,7 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     }
     try {
       if (song.source === 'spotify' && song.trackUri) {
+        keepAliveFor(song)
         deps.audio()?.pause()
         spotify.setOnTrackEnd(skip)
         await deps.startSpotify(song.trackUri)
@@ -199,6 +221,22 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
       error.value = `Song change failed: ${errorMessage(err)}`
       void skip()
     }
+  }
+
+  /** The next queued song, if it is Spotify. */
+  function nextSpotifySong(): SongData | undefined {
+    const next = roomState.value.queue[0]
+    return next?.source === 'spotify' ? next : undefined
+  }
+
+  /**
+   * Android keeps Chrome's network only while the page plays audio. Start
+   * the anchor before the audio element stops for a Spotify song: once the
+   * page has gone silent with the screen off, it can't be revived.
+   */
+  function keepAliveFor(song: SongData | undefined) {
+    if (!song || !canControl()) return
+    deps.keepAliveForSpotify?.(song.durationMs)
   }
 
   /** Whether this device is actually producing the current song right now. */
@@ -288,8 +326,12 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     if (!canControl() || skipping) return
     skipping = true
 
-    // Keep the iOS audio session alive through the track change.
-    if (!localAlreadyPlaying) deps.audio()?.pause({ keepAlive: true })
+    // Keep the iOS audio session alive through the track change, and the
+    // Android one too when a Spotify song comes next.
+    if (!localAlreadyPlaying) {
+      keepAliveFor(nextSpotifySong())
+      deps.audio()?.pause({ keepAlive: true })
+    }
 
     try {
       const res = await api.skip()
@@ -403,6 +445,24 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     }
   }
 
+  const pageVisible = () => deps.pageVisible?.() ?? true
+
+  /**
+   * On Android, Spotify's player can't start sound with the screen off
+   * until it has played once while the page was visible. When the room
+   * plays a non-Spotify song and a Spotify one is queued, warm it up now.
+   * Call again when the page becomes visible.
+   */
+  function maybeWarmUpSpotify() {
+    if (!deps.spotifyWarmUp || !canControl() || !roomState.value.isPlaying) return
+    if (!pageVisible() || !spotify.deviceId.value) return
+    if (roomState.value.currentSong?.source === 'spotify') return
+    const next = roomState.value.queue.find(
+      (s) => s.source === 'spotify' && s.trackUri
+    )
+    if (next?.trackUri) void deps.spotifyWarmUp.warmUp(next.trackUri)
+  }
+
   /** Send this device's position to the room (called every few seconds). */
   function reportPosition() {
     if (!canControl()) return
@@ -427,12 +487,27 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
   )
 
   // Prefetch the next stream while an audio or a Spotify song plays.
+  // Near the end of an audio song followed by a Spotify one, start the
+  // anchor so the page doesn't go silent when this song ends.
+  let keptAliveForSong = ''
   watch(
     () => deps.audio()?.state.currentTime.value ?? 0,
     (t) => {
       const d = deps.audio()?.state.duration.value ?? 0
       if (d > 0 && (t >= PREFETCH_AFTER_S || d - t <= PREFETCH_LEAD_S)) {
         void prefetcher.prefetchNext()
+      }
+      const current = roomState.value.currentSong
+      if (
+        d > 0 &&
+        d - t <= KEEP_ALIVE_LEAD_S &&
+        roomState.value.isPlaying &&
+        isAudioSong(current) &&
+        current.id !== keptAliveForSong &&
+        nextSpotifySong()
+      ) {
+        keptAliveForSong = current.id
+        keepAliveFor(nextSpotifySong())
       }
     }
   )
@@ -445,6 +520,71 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
         void prefetcher.prefetchNext()
       }
     }
+  )
+
+  // Spotify's player can stop on its own while the screen is off (it
+  // reloads the track and stays paused). Nothing else would notice, so if
+  // the room is still playing that Spotify song after a few seconds,
+  // re-send it from where it was.
+  let lastSpotifyPosition = 0
+  let stallTimer: ReturnType<typeof setTimeout> | undefined
+  let stallRetries = 0
+  watch(
+    () => roomState.value.currentSong?.id,
+    () => {
+      lastSpotifyPosition = 0
+      stallRetries = 0
+      clearTimeout(stallTimer)
+    }
+  )
+  watch(
+    () => spotify.position.value,
+    (ms) => {
+      if (!spotify.paused.value) lastSpotifyPosition = ms
+    }
+  )
+  watch(
+    () => spotify.paused.value,
+    (paused) => {
+      clearTimeout(stallTimer)
+      if (!paused) return
+      const song = roomState.value.currentSong
+      if (!canControl() || !roomState.value.isPlaying) return
+      if (song?.source !== 'spotify' || !song.trackUri) return
+      // The end of the track is handled by the track-end callback.
+      const duration = spotify.duration.value
+      if (duration > 0 && lastSpotifyPosition >= duration - 3000) return
+      const trackUri = song.trackUri
+      stallTimer = setTimeout(() => {
+        if (!spotify.paused.value || !roomState.value.isPlaying) return
+        if (roomState.value.currentSong?.trackUri !== trackUri) return
+        if (stallRetries >= SPOTIFY_STALL_RETRIES) {
+          error.value = 'Spotify keeps stopping. Press play to restart it.'
+          return
+        }
+        stallRetries++
+        void deps.startSpotify(trackUri, { positionMs: lastSpotifyPosition })
+      }, deps.spotifyStallMs ?? SPOTIFY_STALL_MS)
+    }
+  )
+
+  // Spotify playing while the page is visible primes it; otherwise warm it
+  // up as soon as a Spotify song is queued behind a playing one.
+  watch(
+    () => spotify.paused.value,
+    (paused) => {
+      if (!paused && pageVisible()) deps.spotifyWarmUp?.markPrimed()
+    }
+  )
+  watch(
+    () => [
+      roomState.value.isPlaying,
+      roomState.value.currentSong?.source,
+      roomState.value.queue.find((s) => s.source === 'spotify')?.trackUri,
+      spotify.deviceId.value
+    ],
+    () => maybeWarmUpSpotify(),
+    { immediate: true }
   )
 
   // Forget prefetched URLs for songs that left the queue.
@@ -484,6 +624,7 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     mediaPause,
     onSpotifyReady,
     reportPosition,
+    maybeWarmUpSpotify,
     lastKnownPosition: () => lastKnownPosition
   }
 }
