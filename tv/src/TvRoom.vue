@@ -182,10 +182,12 @@ const {
   userActivated: ref(true)
 })
 
+// Show the player's errors, and clear one here once the player has.
 watch(
   () => spotifyPlayer.error.value,
-  (val) => {
+  (val, old) => {
     if (val) error.value = val
+    else if (old && error.value === old) error.value = ''
   }
 )
 

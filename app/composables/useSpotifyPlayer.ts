@@ -70,6 +70,13 @@ let sdkLoaded = false
 let loadResolve: (() => void) | null = null
 let loadPromise: Promise<void> | null = null
 
+/** Errors the SDK can recover from by itself; see clearTransientError. */
+const TRANSIENT_ERRORS = [
+  'Spotify auth error',
+  'Spotify init error',
+  'The browser blocked Spotify'
+]
+
 let playbackErrorWindow: number[] = []
 let destroyedByErrors = false
 let lastSyncPosition = 0
@@ -277,6 +284,7 @@ export function useSpotifyPlayer() {
 
       p.addListener('ready', ({ device_id }: { device_id: string }) => {
         deviceId.value = device_id
+        clearTransientError()
         readyResolve(true)
       })
 
@@ -294,6 +302,7 @@ export function useSpotifyPlayer() {
         (state: SpotifyPlaybackState | null) => {
           if (state) applyState(state)
           else playerState.value = null
+          if (state && !state.paused) clearTransientError()
         }
       )
 
@@ -505,6 +514,16 @@ export function useSpotifyPlayer() {
     isReady.value = false
     deviceId.value = ''
     playerState.value = null
+  }
+
+  /**
+   * The SDK reports some errors and then recovers on its own (e.g. an auth
+   * error until it has a fresh token). Clear those once it is ready or plays.
+   */
+  function clearTransientError() {
+    if (TRANSIENT_ERRORS.some((prefix) => error.value.startsWith(prefix))) {
+      error.value = ''
+    }
   }
 
   function resetErrors() {
