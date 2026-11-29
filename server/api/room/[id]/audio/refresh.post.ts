@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
     hostToken: string
     trackUrl?: string
     videoId?: string
+    /** YouTube: prefer AAC, for players without Opus (older TVs). */
+    aac?: boolean
   }>(event)
   if (!body?.hostToken)
     throw createError({ statusCode: 400, statusMessage: 'Missing hostToken' })
@@ -38,7 +40,9 @@ export default defineEventHandler(async (event) => {
   try {
     if (body.videoId) {
       clearAudioCache()
-      const audio = await getAudioStreamUrl(body.videoId)
+      const audio = await getAudioStreamUrl(body.videoId, {
+        aac: body.aac === true
+      })
       url = audio.url
       title = audio.title
       durationMs = Math.round(audio.duration * 1000)

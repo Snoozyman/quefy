@@ -21,12 +21,21 @@ export function clearAudioCache(): void {
   cache.clear()
 }
 
-export async function getAudioStreamUrl(videoId: string): Promise<AudioStream> {
+/**
+ * The best audio stream of a video. `aac` picks AAC (m4a) when there is one,
+ * for players without Opus/WebM (older smart TVs); otherwise the best of all,
+ * usually Opus.
+ */
+export async function getAudioStreamUrl(
+  videoId: string,
+  { aac = false }: { aac?: boolean } = {}
+): Promise<AudioStream> {
   if (!isYoutubeVideoId(videoId)) {
     throw new Error(`Invalid YouTube video id: ${videoId.slice(0, 32)}`)
   }
 
-  const cached = cache.get(videoId)
+  const key = aac ? `${videoId}:aac` : videoId
+  const cached = cache.get(key)
   if (cached && Date.now() - cached.ts < CACHE_TTL) {
     return cached.data
   }
@@ -37,7 +46,7 @@ export async function getAudioStreamUrl(videoId: string): Promise<AudioStream> {
     const result = await runYtDlp(() => [
       ...getYtDlpBaseArgs(),
       '-f',
-      'bestaudio',
+      aac ? 'bestaudio[ext=m4a]/bestaudio' : 'bestaudio',
       '--print-json',
       '--print',
       'url',
@@ -76,6 +85,6 @@ export async function getAudioStreamUrl(videoId: string): Promise<AudioStream> {
     duration
   }
 
-  cache.set(videoId, { data, ts: Date.now() })
+  cache.set(key, { data, ts: Date.now() })
   return data
 }
