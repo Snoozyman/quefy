@@ -36,8 +36,8 @@
             :paused="spotifyPlayer.paused.value"
             :position="spotifyPlayer.position.value"
             :duration="spotifyPlayer.duration.value"
-            @toggle="togglePlay"
-            @skip="skip"
+            @toggle="onToggle"
+            @skip="onSkip"
             @seek="(v: number) => spotifyPlayer.seek(v)"
           />
 
@@ -47,8 +47,8 @@
             :current-song="roomState.currentSong"
             :is-playing="roomState.isPlaying"
             :loading="audioLoading"
-            @toggle="togglePlay"
-            @skip="skip"
+            @toggle="onToggle"
+            @skip="onSkip"
             @ended="onAudioEnded"
             @error="(msg: string) => onAudioError(msg)"
             @expired="onAudioExpired"
@@ -67,9 +67,31 @@
                 : 'Add a song to get started'
             "
             :hint="isHost ? '' : 'The host controls playback.'"
-            @toggle="togglePlay"
-            @skip="skip"
+            @toggle="onToggle"
+            @skip="onSkip"
           />
+
+          <UAlert
+            v-if="playingElsewhere"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-tv"
+            :title="`Playing on ${roomState.player?.name ?? 'another device'}`"
+            description="This device is a remote: play, skip and the queue still work here."
+          >
+            <template #actions>
+              <UButton
+                size="xs"
+                variant="outline"
+                color="neutral"
+                icon="i-lucide-smartphone"
+                :loading="takingBack"
+                @click="playHere"
+              >
+                Play here
+              </UButton>
+            </template>
+          </UAlert>
 
           <UAlert
             v-if="error"
@@ -96,7 +118,7 @@
                   color="error"
                   variant="outline"
                   icon="i-lucide-skip-forward"
-                  @click="error = ''; retryExhausted = false; skip()"
+                  @click="error = ''; retryExhausted = false; onSkip()"
                 >
                   Skip
                 </UButton>
@@ -202,16 +224,28 @@ const currentSongIsAudio = computed(
 const playDisabled = computed(
   () => !roomState.value.queue.length && !roomState.value.currentSong
 )
-const showSpotifyPlayer = computed(
+const deviceId = getDeviceId()
+/**
+ * This browser plays the room's audio: it is the host and the room hasn't
+ * been handed to another device (a TV). Otherwise it is a remote.
+ */
+const playsHere = computed(
   () =>
     isHost.value &&
+    (!roomState.value.player || roomState.value.player.id === deviceId)
+)
+const playingElsewhere = computed(() => isHost.value && !playsHere.value)
+
+const showSpotifyPlayer = computed(
+  () =>
+    playsHere.value &&
     roomState.value.currentSong?.source === 'spotify' &&
     spotifyPlayer.isReady.value &&
     !!spotifyPlayer.currentTrack.value &&
     spotifyPlayer.currentTrack.value.uri === roomState.value.currentSong.trackUri
 )
 const showAudioPlayer = computed(
-  () => isHost.value && currentSongIsAudio.value
+  () => playsHere.value && currentSongIsAudio.value
 )
 
 const fallbackTrack = {
@@ -287,7 +321,7 @@ const {
   lastKnownPosition
 } = useRoomPlayback({
   roomState,
-  isHost,
+  isHost: playsHere,
   hasHostToken: () => !!hostToken(),
   error,
   audio: () => audioPlayerRef.value,
@@ -303,7 +337,7 @@ const {
 
 const mediaSession = useMediaSession({
   roomState,
-  isHost,
+  isHost: playsHere,
   audio: () => audioPlayerRef.value,
   spotify: spotifyPlayer,
   onPlay: mediaPlay,
@@ -319,13 +353,72 @@ watch(
 )
 
 function onSpotifyPlayerReady() {
-  if (!isHost.value) return
+  if (!playsHere.value) return
   $fetch(`/api/room/${roomId}/spotify-ready`, {
     method: 'POST',
-    body: { hostToken: hostToken() }
+    body: { hostToken: hostToken(), deviceId }
   }).catch(() => {})
   onSpotifyReady()
 }
+
+// --- Remote (the room plays on a TV) ----------------------------------------
+
+/** Play/pause and skip: on this device's players, or on the TV's when remote. */
+async function onToggle() {
+  if (playsHere.value) return togglePlay()
+  if (!playingElsewhere.value) return
+  try {
+    const res = await api.togglePlay()
+    roomState.value.isPlaying = res.isPlaying
+    if (res.currentSong) roomState.value.currentSong = res.currentSong
+  } catch (err: unknown) {
+    error.value = `Playback failed: ${errorMessage(err)}`
+  }
+}
+
+async function onSkip() {
+  if (playsHere.value) return skip()
+  if (!playingElsewhere.value) return
+  try {
+    const res = await api.skip()
+    roomState.value.position = 0
+    roomState.value.isPlaying = res.isPlaying
+    roomState.value.currentSong = res.currentSong
+  } catch (err: unknown) {
+    error.value = `Failed to skip: ${errorMessage(err)}`
+  }
+}
+
+const takingBack = ref(false)
+
+/** Take the room back from the TV: this browser plays again. */
+async function playHere() {
+  takingBack.value = true
+  try {
+    await $fetch(`/api/room/${roomId}/player`, {
+      method: 'POST',
+      body: { hostToken: hostToken() }
+    })
+    roomState.value.player = null
+  } catch (err: unknown) {
+    error.value = `Could not move playback here: ${errorMessage(err)}`
+  } finally {
+    takingBack.value = false
+  }
+}
+
+// Handed to a TV: stop here. Taken back: resume what the room is playing.
+watch(playsHere, (here, before) => {
+  if (here === before) return
+  if (!here) {
+    // Only if Spotify plays here: the TV may use the same Spotify account.
+    if (!spotifyPlayer.paused.value) void spotifyPlayer.pause().catch(() => {})
+    setMediaSessionAnchor(false)
+    return
+  }
+  // Wait for the audio player to mount, then start the room's song here.
+  if (roomState.value.isPlaying) void nextTick(() => togglePlay())
+})
 
 // --- User activation (autoplay) ---------------------------------------------
 
@@ -467,7 +560,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   const position = lastKnownPosition()
-  if (isHost.value && hostToken() && position > 0) {
+  if (playsHere.value && hostToken() && position > 0) {
     const blob = new Blob(
       [JSON.stringify({ hostToken: hostToken(), position })],
       { type: 'application/json' }

@@ -63,10 +63,11 @@ export function useRoomState(roomId: Ref<string>) {
 
   function connectSSE() {
     if (pageLeaving || notFound.value) return
+    const path = `/api/room/${roomId.value}/events`
     const sseUrl = hostData.value?.hostToken
-      ? `/api/room/${roomId.value}/events?hostToken=${encodeURIComponent(hostData.value.hostToken)}`
-      : `/api/room/${roomId.value}/events`
-    const es = new EventSource(sseUrl)
+      ? `${path}?hostToken=${encodeURIComponent(hostData.value.hostToken)}&device=${encodeURIComponent(getDeviceId())}`
+      : path
+    const es = new EventSource(apiUrl(sseUrl))
     eventSource = es
 
     es.addEventListener('room-update', (event) => {
@@ -100,7 +101,7 @@ export function useRoomState(roomId: Ref<string>) {
     if (isHost.value && hostData.value?.hostToken) {
       $fetch(`/api/room/${roomId.value}/spotify-disconnect`, {
         method: 'POST',
-        body: { hostToken: hostData.value.hostToken }
+        body: { hostToken: hostData.value.hostToken, deviceId: getDeviceId() }
       }).catch(() => {})
     }
     stopRealtime()
