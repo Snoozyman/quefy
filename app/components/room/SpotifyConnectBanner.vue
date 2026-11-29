@@ -194,8 +194,17 @@ onMounted(() => {
     return
   }
   verifyHost()
-  if (spotifyAuth.isAuthenticated.value && !spotifyPlayer.isReady.value) {
+  if (spotifyPlayer.isReady.value) return
+  if (spotifyAuth.isAuthenticated.value) {
     initSpotifyPlayer()
+  } else if (spotifyAuth.hasSession.value) {
+    // The access token expired (it lasts an hour); renew it instead of
+    // asking the host to connect again.
+    processing.value = true
+    spotifyAuth.refreshToken().then((ok) => {
+      if (ok) initSpotifyPlayer()
+      else processing.value = false
+    })
   }
 })
 </script>
