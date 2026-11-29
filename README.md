@@ -139,11 +139,13 @@ The `tv/` app plays a room on an LG TV (tested on webOS 22). Nobody signs in on 
 2. Scan it with the phone that hosts the room, pick the room and press **Play on TV**. The phone sends the room and its Spotify sign-in to the TV and becomes a remote.
 3. Press **Play here** on the phone to take the music back.
 
-The TV reaches the server over plain HTTP on the LAN. Build and install it on a rooted TV (Homebrew Channel, SSH as root):
+The TV reaches the server over plain HTTP on the LAN and finds it by itself: it searches its own subnet for a Quefy server on port 3000 or 80 and remembers it. Build and install it on a rooted TV (Homebrew Channel, SSH as root):
 
 ```bash
-QUEFY_SERVER=http://192.168.1.7:3000 bun run tv:install <tv-ip>   # or tv:build for the .ipk only
+bun run tv:install <tv-ip>   # or tv:build for the .ipk only
 ```
+
+To skip the search, build in a server to try first: `QUEFY_SERVER=http://192.168.1.7:3000 bun run tv:install <tv-ip>`.
 
 `TV_SSH_KEY` picks the SSH key (default `~/.ssh/lgtv`).
 

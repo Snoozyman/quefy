@@ -1,10 +1,8 @@
 import { createApp } from 'vue'
 import App from './App.vue'
-import { serverUrl, useServer } from './server'
 import { installSpotifyFrameShim } from './spotify-frame-shim'
 import './style.css'
 
-useServer(serverUrl())
 installSpotifyFrameShim()
 
 const app = createApp(App)

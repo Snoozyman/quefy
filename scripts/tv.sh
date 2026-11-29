@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Build the LG webOS TV app and, optionally, install it on a rooted TV.
 #
-#   QUEFY_SERVER=http://192.168.1.7:3000 scripts/tv.sh build
-#   QUEFY_SERVER=http://192.168.1.7:3000 scripts/tv.sh install <tv-ip>
+#   scripts/tv.sh build
+#   scripts/tv.sh install <tv-ip>
+#
+# The app finds the Quefy server on the TV's network by itself. QUEFY_SERVER
+# (e.g. http://192.168.1.7:3000) optionally builds in a server to try first.
 #
 # build   writes tv/dist and the installable dist-tv/<id>_<version>_all.ipk
 # install also installs and launches it on the TV, over SSH (root, key auth)
@@ -13,13 +16,12 @@ cd "$(dirname "$0")/.."
 
 cmd="${1:-build}"
 tv="${2:-${TV_HOST:-}}"
-: "${QUEFY_SERVER:?Set QUEFY_SERVER to the Quefy server the TV uses, e.g. http://192.168.1.7:3000}"
 
 version="$(node -p "require('./package.json').version")"
 app_id="$(node -p "require('./tv/public/appinfo.json').id")"
 
 build() {
-  QUEFY_SERVER="$QUEFY_SERVER" bunx vite build --config tv/vite.config.ts
+  QUEFY_SERVER="${QUEFY_SERVER:-}" bunx vite build --config tv/vite.config.ts
   # The app version follows Quefy's.
   node -e "
     const f = 'tv/dist/appinfo.json', fs = require('fs')

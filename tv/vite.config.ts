@@ -11,7 +11,8 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
  * to a Quefy server over the LAN. It reuses the web app's playback modules
  * and composables; Nuxt's auto-imports are provided by unplugin-auto-import.
  *
- * QUEFY_SERVER (e.g. http://192.168.1.7:3000) is the server it uses.
+ * The app finds the server on the TV's network. QUEFY_SERVER (optional, e.g.
+ * http://192.168.1.7:3000) is a server to try first.
  */
 /**
  * The app loads from file://, where Chromium may refuse ES module scripts:

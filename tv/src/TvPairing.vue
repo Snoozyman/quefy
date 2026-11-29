@@ -22,7 +22,10 @@ import { saveHandoff } from './storage'
 import QrCode from './QrCode.vue'
 
 defineProps<{ server: string }>()
-const emit = defineEmits<{ paired: [room: SavedRoom] }>()
+const emit = defineEmits<{ paired: [room: SavedRoom]; lost: [] }>()
+
+/** Failed tries before searching the network again: the server may have moved. */
+const MAX_FAILURES = 3
 
 interface Pairing {
   code: string
@@ -51,6 +54,7 @@ const shortUrl = computed(
 )
 let timer: ReturnType<typeof setTimeout> | undefined
 let stopped = false
+let failures = 0
 
 async function start() {
   clearTimeout(timer)
@@ -60,9 +64,11 @@ async function start() {
       body: { deviceId: getDeviceId(), name: 'TV' }
     })
     error.value = ''
+    failures = 0
     schedule(2000)
   } catch (err: unknown) {
     pairing.value = null
+    if (++failures >= MAX_FAILURES) return emit('lost')
     error.value = `Can't reach Quefy: ${errorMessage(err)}. Retrying…`
     schedule(5000, true)
   }
@@ -82,6 +88,7 @@ async function poll() {
     const res = await $fetch<PollResult>(`/api/tv/pair/${p.code}`, {
       query: { secret: p.secret }
     })
+    failures = 0
     if (res.status === 'paired') {
       const room = { roomId: res.roomId, publicUrl: new URL(p.url).origin }
       saveHandoff(room, res.hostToken, res.spotify)
@@ -92,6 +99,7 @@ async function poll() {
   } catch (err: unknown) {
     const status = (err as { statusCode?: number })?.statusCode
     if (status === 404) return start()
+    if (++failures >= MAX_FAILURES) return emit('lost')
     error.value = `Lost the server: ${errorMessage(err)}. Retrying…`
     schedule(5000)
   }
