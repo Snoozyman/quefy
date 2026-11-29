@@ -78,6 +78,7 @@ export function fakeSpotify() {
   const state = ref<{ uri: string; paused: boolean } | null>(null)
   const position = ref(0)
   const durationMs = ref(0)
+  const volume = ref(0.5)
   const calls: Array<[string, ...unknown[]]> = []
   let onTrackEnd: (() => void) | null = null
   const player: SpotifyPlayerLike = {
@@ -86,6 +87,11 @@ export function fakeSpotify() {
     position,
     duration: computed(() => durationMs.value),
     currentTrack: computed(() => (state.value ? { uri: state.value.uri } : null)),
+    volume,
+    setVolume: (v) => {
+      calls.push(['setVolume', v])
+      volume.value = v
+    },
     play: async () => {
       calls.push(['play'])
       if (state.value) state.value = { ...state.value, paused: false }
@@ -106,6 +112,7 @@ export function fakeSpotify() {
     player,
     calls,
     state,
+    volume,
     position,
     durationMs,
     trackEnd: () => onTrackEnd?.()

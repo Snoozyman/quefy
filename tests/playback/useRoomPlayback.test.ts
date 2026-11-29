@@ -18,8 +18,12 @@ import {
 function setup(
   current: SongData | null,
   queue: SongData[] = [],
-  { isPlaying = true, isHost = true } = {}
+  { isPlaying = true, isHost = true, visible = true } = {}
 ) {
+  const warmUps: string[] = []
+  const startOptions: unknown[] = []
+  let primed = 0
+  const view = { visible }
   const room = roomState(current, queue, isPlaying)
   const audio = fakeAudio()
   const spotify = fakeSpotify()
@@ -34,15 +38,37 @@ function setup(
     audio: () => audio.handle,
     spotify: spotify.player,
     // Like the real starter: nothing happens while the room is paused.
-    startSpotify: async (uri) => {
+    startSpotify: async (uri, options) => {
       if (!room.value.isPlaying) return
       started.push(uri)
+      startOptions.push(options)
       spotify.state.value = { uri, paused: false }
     },
     api: server.api,
-    userActivated: ref(true)
+    userActivated: ref(true),
+    spotifyWarmUp: {
+      warmUp: async (uri) => {
+        warmUps.push(uri)
+      },
+      markPrimed: () => {
+        primed++
+      }
+    },
+    pageVisible: () => view.visible
   })
-  return { room, audio, spotify, server, started, error, playback }
+  return {
+    room,
+    audio,
+    spotify,
+    server,
+    started,
+    error,
+    playback,
+    warmUps,
+    startOptions,
+    primed: () => primed,
+    view
+  }
 }
 
 /** Move the room to `next`, as a live update or the server would. */
@@ -310,3 +336,47 @@ describe('guests', () => {
     expect(t.server.calls).toEqual([])
   })
 })
+
+describe('Spotify warm-up', () => {
+  test('warms up the next Spotify song while an audio song plays', async () => {
+    const next = song('spotify')
+    const t = setup(song('youtube', { url: 'https://s' }), [song('youtube'), next])
+    await flush()
+    expect(t.warmUps).toEqual([next.trackUri!])
+  })
+
+  test('not while paused, hidden, or with no Spotify song queued', async () => {
+    for (const t of [
+      setup(song('youtube', { url: 'https://s' }), [song('spotify')], { isPlaying: false }),
+      setup(song('youtube', { url: 'https://s' }), [song('spotify')], { visible: false }),
+      setup(song('youtube', { url: 'https://s' }), [song('youtube')]),
+      setup(song('youtube', { url: 'https://s' }), [song('spotify')], { isHost: false })
+    ]) {
+      await flush()
+      expect(t.warmUps).toEqual([])
+    }
+  })
+
+  test('not when the current song is Spotify (its real start primes)', async () => {
+    const t = setup(song('spotify'), [song('spotify')])
+    await flush()
+    expect(t.warmUps).toEqual([])
+  })
+
+  test('runs when the page becomes visible again', async () => {
+    const next = song('spotify')
+    const t = setup(song('youtube', { url: 'https://s' }), [next], { visible: false })
+    await flush()
+    t.view.visible = true
+    t.playback.maybeWarmUpSpotify()
+    expect(t.warmUps).toEqual([next.trackUri!])
+  })
+
+  test('a Spotify song playing while visible marks the device primed', async () => {
+    const t = setup(null)
+    await changeSong(t, song('spotify'))
+    await flush()
+    expect(t.primed()).toBeGreaterThan(0)
+  })
+})
+

@@ -31,6 +31,9 @@ export interface SpotifyPlayerLike {
   /** Milliseconds. */
   duration: Readonly<Ref<number>>
   currentTrack: Readonly<Ref<{ uri: string } | null | undefined>>
+  /** 0..1 */
+  volume: Readonly<Ref<number>>
+  setVolume: (volume: number) => void
   play: () => Promise<void>
   pause: () => Promise<void>
   seek: (positionMs: number) => Promise<void> | void

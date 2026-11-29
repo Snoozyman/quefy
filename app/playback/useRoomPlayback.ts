@@ -32,6 +32,13 @@ export interface RoomPlaybackDeps {
   api: PlaybackApi
   /** The user has interacted with the page (autoplay is allowed). */
   userActivated: Readonly<Ref<boolean>>
+  /** Spotify warm-up (see createSpotifyStarter); omitted in some tests. */
+  spotifyWarmUp?: {
+    warmUp: (trackUri: string) => Promise<void>
+    markPrimed: () => void
+  }
+  /** Whether the page is visible (screen on, tab in front). */
+  pageVisible?: () => boolean
 }
 
 type RefreshResult = 'played' | 'stale' | 'exhausted' | 'failed' | 'busy'
@@ -403,6 +410,24 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     }
   }
 
+  const pageVisible = () => deps.pageVisible?.() ?? true
+
+  /**
+   * On Android, Spotify's player can't start sound with the screen off
+   * until it has played once while the page was visible. When the room
+   * plays a non-Spotify song and a Spotify one is queued, warm it up now.
+   * Call again when the page becomes visible.
+   */
+  function maybeWarmUpSpotify() {
+    if (!deps.spotifyWarmUp || !canControl() || !roomState.value.isPlaying) return
+    if (!pageVisible() || !spotify.deviceId.value) return
+    if (roomState.value.currentSong?.source === 'spotify') return
+    const next = roomState.value.queue.find(
+      (s) => s.source === 'spotify' && s.trackUri
+    )
+    if (next?.trackUri) void deps.spotifyWarmUp.warmUp(next.trackUri)
+  }
+
   /** Send this device's position to the room (called every few seconds). */
   function reportPosition() {
     if (!canControl()) return
@@ -447,6 +472,25 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     }
   )
 
+  // Spotify playing while the page is visible primes it; otherwise warm it
+  // up as soon as a Spotify song is queued behind a playing one.
+  watch(
+    () => spotify.paused.value,
+    (paused) => {
+      if (!paused && pageVisible()) deps.spotifyWarmUp?.markPrimed()
+    }
+  )
+  watch(
+    () => [
+      roomState.value.isPlaying,
+      roomState.value.currentSong?.source,
+      roomState.value.queue.find((s) => s.source === 'spotify')?.trackUri,
+      spotify.deviceId.value
+    ],
+    () => maybeWarmUpSpotify(),
+    { immediate: true }
+  )
+
   // Forget prefetched URLs for songs that left the queue.
   watch(
     () => roomState.value.queue.map((s) => s.id),
@@ -484,6 +528,7 @@ export function useRoomPlayback(deps: RoomPlaybackDeps) {
     mediaPause,
     onSpotifyReady,
     reportPosition,
+    maybeWarmUpSpotify,
     lastKnownPosition: () => lastKnownPosition
   }
 }

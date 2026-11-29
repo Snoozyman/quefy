@@ -109,3 +109,80 @@ describe('createSpotifyStarter', () => {
     expect(errors).toEqual(['Spotify device did not become ready. Try again.'])
   })
 })
+
+describe('warm-up', () => {
+  function warm({
+    sdkStarts = true,
+    roomTrack = 'spotify:track:yt-is-current'
+  } = {}) {
+    const spotify = fakeSpotify()
+    const plays: unknown[] = []
+    let currentRoomTrack: string | undefined = roomTrack
+    const starter = createSpotifyStarter({
+      player: spotify.player,
+      getAccessToken: () => 'tok',
+      refreshToken: async () => false,
+      isRoomPlaying: () => true,
+      currentTrackUri: () => currentRoomTrack,
+      roomPosition: () => 0,
+      onError: () => {},
+      sleep: async () => {},
+      warmUpTimeoutMs: 50,
+      fetch: (async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? 'null')) as { uris: string[] }
+        plays.push(body)
+        if (sdkStarts) spotify.state.value = { uri: body.uris[0]!, paused: false }
+        return new Response(null, { status: 204 })
+      }) as typeof fetch
+    })
+    return {
+      starter,
+      spotify,
+      plays,
+      setRoomTrack: (uri: string) => {
+        currentRoomTrack = uri
+      }
+    }
+  }
+
+  test('plays the track muted from 0, pauses it, restores the volume', async () => {
+    const { starter, spotify, plays } = warm()
+    await starter.warmUp('spotify:track:next')
+    expect(plays).toEqual([{ uris: ['spotify:track:next'], position_ms: 0 }])
+    const order = spotify.calls.map((c) => c.join(':'))
+    expect(order[0]).toBe('setVolume:0')
+    expect(order).toContain('pause')
+    expect(order.at(-1)).toBe('setVolume:0.5')
+    expect(spotify.volume.value).toBe(0.5)
+    expect(starter.isPrimed()).toBe(true)
+  })
+
+  test('runs once per device', async () => {
+    const { starter, plays } = warm()
+    await starter.warmUp('spotify:track:next')
+    await starter.warmUp('spotify:track:next')
+    expect(plays).toHaveLength(1)
+  })
+
+  test('a device primed by real playback is not warmed up', async () => {
+    const { starter, plays } = warm()
+    starter.markPrimed()
+    await starter.warmUp('spotify:track:next')
+    expect(plays).toEqual([])
+  })
+
+  test('gives up if Spotify never starts, restoring the volume', async () => {
+    const { starter, spotify } = warm({ sdkStarts: false })
+    await starter.warmUp('spotify:track:next')
+    expect(starter.isPrimed()).toBe(false)
+    expect(spotify.volume.value).toBe(0.5)
+  })
+
+  test('does not pause if the room has moved on to that Spotify song', async () => {
+    const { starter, spotify, setRoomTrack } = warm()
+    setRoomTrack('spotify:track:next')
+    await starter.warmUp('spotify:track:next')
+    expect(spotify.calls.map((c) => c[0])).not.toContain('pause')
+    expect(spotify.volume.value).toBe(0.5)
+  })
+})

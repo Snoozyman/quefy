@@ -15,6 +15,8 @@ export interface SpotifyStartDeps {
   sleep?: (ms: number) => Promise<void>
   /** How long after a start to check it really started. */
   confirmDelayMs?: number
+  /** How long a warm-up waits for Spotify to start before giving up. */
+  warmUpTimeoutMs?: number
 }
 
 export interface SpotifyStartOptions {
@@ -56,6 +58,77 @@ export function createSpotifyStarter(deps: SpotifyStartDeps) {
     if (current) return current
     if (!(await deps.refreshToken())) return null
     return deps.getAccessToken()
+  }
+
+  /** The SDK device that has played audibly while the page was visible. */
+  let primedDevice = ''
+  let warming = false
+
+  /**
+   * Note that Spotify played on this device while the page was visible. On
+   * Android, the SDK's player can only start sound with the screen off once
+   * that has happened (calling its `activateElement()` is not enough).
+   */
+  function markPrimed() {
+    primedDevice = player.deviceId.value
+  }
+
+  function isPrimed() {
+    return !!player.deviceId.value && primedDevice === player.deviceId.value
+  }
+
+  /**
+   * Play `trackUri` muted for a moment, then pause, so that a Spotify song
+   * started later with the screen locked is audible. Call while the page is
+   * visible. Does nothing once this device is primed.
+   */
+  async function warmUp(trackUri: string) {
+    if (warming || isPrimed()) return
+    const deviceId = player.deviceId.value
+    if (!deviceId) return
+    const accessToken = await token()
+    if (!accessToken) return
+
+    warming = true
+    const volume = player.volume.value
+    try {
+      player.setVolume(0)
+      const res = await doFetch(`${API}/play?device_id=${deviceId}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ uris: [trackUri], position_ms: 0 })
+      })
+      if (!res.ok) return
+
+      const deadline = Date.now() + (deps.warmUpTimeoutMs ?? 5000)
+      while (Date.now() < deadline) {
+        if (!player.paused.value && player.currentTrack.value?.uri === trackUri) {
+          // Let a little audio (at volume 0) actually play.
+          await sleep(500)
+          markPrimed()
+          break
+        }
+        await sleep(100)
+      }
+      // Don't pause real playback: the room may have reached this or another
+      // Spotify song while the warm-up ran.
+      const stillWarmUp =
+        player.currentTrack.value?.uri === trackUri &&
+        !(deps.isRoomPlaying() && deps.currentTrackUri() === trackUri)
+      if (stillWarmUp) {
+        await player.pause()
+        // Restore the volume only once the pause has taken effect.
+        await sleep(300)
+      }
+    } catch {
+      // Best effort: a missed warm-up only risks the old silent start.
+    } finally {
+      player.setVolume(volume)
+      warming = false
+    }
   }
 
   async function start(trackUri: string, options: SpotifyStartOptions = {}) {
@@ -119,7 +192,7 @@ export function createSpotifyStarter(deps: SpotifyStartDeps) {
     deps.onError('Spotify device did not become ready. Try again.')
   }
 
-  return { start }
+  return { start, warmUp, markPrimed, isPrimed }
 }
 
 export type SpotifyStarter = ReturnType<typeof createSpotifyStarter>

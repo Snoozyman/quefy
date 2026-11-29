@@ -283,6 +283,7 @@ const {
   mediaPause,
   onSpotifyReady,
   reportPosition,
+  maybeWarmUpSpotify,
   lastKnownPosition
 } = useRoomPlayback({
   roomState,
@@ -293,7 +294,9 @@ const {
   spotify: spotifyPlayer,
   startSpotify: spotifyStarter.start,
   api,
-  userActivated
+  userActivated,
+  spotifyWarmUp: spotifyStarter,
+  pageVisible: () => document.visibilityState === 'visible'
 })
 
 const mediaSession = useMediaSession({
@@ -453,6 +456,7 @@ let positionTimer: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
   if (isHost.value) positionTimer = setInterval(reportPosition, 2000)
   mediaSession.registerAnchorHooks()
+  document.addEventListener('visibilitychange', maybeWarmUpSpotify)
   document.addEventListener('pointerdown', activateSpotifyOnGesture, true)
   document.addEventListener('keydown', activateSpotifyOnGesture, true)
   document.addEventListener('pointerdown', activateUser, { once: true })
@@ -472,6 +476,7 @@ onUnmounted(() => {
   if (positionTimer) clearInterval(positionTimer)
   document.removeEventListener('pointerdown', activateSpotifyOnGesture, true)
   document.removeEventListener('keydown', activateSpotifyOnGesture, true)
+  document.removeEventListener('visibilitychange', maybeWarmUpSpotify)
   mediaSession.dispose()
   spotifyPlayer.destroy()
 })
