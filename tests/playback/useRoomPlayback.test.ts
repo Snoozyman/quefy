@@ -54,7 +54,12 @@ function setup(
         primed++
       }
     },
-    pageVisible: () => view.visible
+    pageVisible: () => view.visible,
+    spotifyStallMs: 10,
+    // Logged into the audio calls so tests can check it came before a pause.
+    keepAliveForSpotify: (durationMs) => {
+      audio.calls.push(['keepAlive', durationMs])
+    }
   })
   return {
     room,
@@ -90,7 +95,8 @@ describe('song changes', () => {
     const t = setup(null)
     const next = song('spotify')
     await changeSong(t, next)
-    expect(names(t.audio.calls)).toEqual(['pause'])
+    // The anchor starts first so the page never goes silent (Android).
+    expect(names(t.audio.calls)).toEqual(['keepAlive', 'pause'])
     expect(t.started).toEqual([next.trackUri!])
   })
 
@@ -380,3 +386,103 @@ describe('Spotify warm-up', () => {
   })
 })
 
+describe('Spotify stall watchdog', () => {
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+  /** A Spotify song playing 40s into a 200s track. */
+  async function playingSpotify() {
+    const current = song('spotify')
+    const t = setup(null, [song('youtube', { url: 'https://next' })])
+    t.server.server.currentSong = current
+    t.server.server.isPlaying = true
+    await changeSong(t, current)
+    t.spotify.durationMs.value = 200_000
+    t.spotify.position.value = 40_000
+    await flush()
+    return { t, current }
+  }
+
+  test('re-sends a Spotify song that stopped on its own, from where it was', async () => {
+    const { t, current } = await playingSpotify()
+    t.spotify.state.value = { uri: current.trackUri!, paused: true }
+    t.spotify.position.value = 0 // the SDK reloads the track
+    await flush()
+    await wait(30)
+    expect(t.started).toEqual([current.trackUri!, current.trackUri!])
+    expect(t.startOptions.at(-1)).toEqual({ positionMs: 40_000 })
+  })
+
+  test('leaves the end of a song to the track-end callback', async () => {
+    const { t } = await playingSpotify()
+    t.spotify.position.value = 199_000
+    await flush()
+    t.spotify.state.value = { uri: t.room.value.currentSong!.trackUri!, paused: true }
+    await flush()
+    await wait(30)
+    expect(t.started).toHaveLength(1)
+  })
+
+  test('does nothing when the room was paused on purpose', async () => {
+    const { t } = await playingSpotify()
+    await t.playback.togglePlay() // pauses the room, then Spotify
+    await flush()
+    await wait(30)
+    expect(t.room.value.isPlaying).toBe(false)
+    expect(t.started).toHaveLength(1)
+  })
+
+  test('gives up after a few re-sends and asks the user', async () => {
+    const { t, current } = await playingSpotify()
+    for (let i = 0; i < 4; i++) {
+      t.spotify.state.value = { uri: current.trackUri!, paused: true }
+      await flush()
+      await wait(30)
+    }
+    expect(t.started).toHaveLength(1 + 3)
+    expect(t.error.value).toContain('Spotify keeps stopping')
+  })
+})
+
+describe('keeping the page audible into a Spotify song', () => {
+  test('starts the anchor in the last seconds of a song followed by Spotify', async () => {
+    const next = song('spotify', { durationMs: 167_000 })
+    const t = setup(song('youtube', { url: 'https://s' }), [next])
+    t.audio.duration.value = 60
+    t.audio.currentTime.value = 50
+    await flush()
+    expect(names(t.audio.calls)).not.toContain('keepAlive')
+    t.audio.currentTime.value = 57
+    await flush()
+    t.audio.currentTime.value = 58
+    await flush()
+    expect(t.audio.calls.filter((c) => c[0] === 'keepAlive')).toEqual([
+      ['keepAlive', 167_000]
+    ])
+  })
+
+  test('not when the next song is not Spotify', async () => {
+    const t = setup(song('youtube', { url: 'https://s' }), [song('youtube')])
+    t.audio.duration.value = 60
+    t.audio.currentTime.value = 58
+    await flush()
+    expect(names(t.audio.calls)).not.toContain('keepAlive')
+  })
+
+  test('a skip into a Spotify song starts the anchor before pausing', async () => {
+    const t = setup(song('youtube', { url: 'https://s' }), [song('spotify')])
+    await t.playback.skip()
+    const order = names(t.audio.calls)
+    expect(order.indexOf('keepAlive')).toBeGreaterThanOrEqual(0)
+    expect(order.indexOf('keepAlive')).toBeLessThan(order.indexOf('pause'))
+  })
+
+  test('guests never start it', async () => {
+    const t = setup(song('youtube', { url: 'https://s' }), [song('spotify')], {
+      isHost: false
+    })
+    t.audio.duration.value = 60
+    t.audio.currentTime.value = 58
+    await flush()
+    expect(names(t.audio.calls)).not.toContain('keepAlive')
+  })
+})

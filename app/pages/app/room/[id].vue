@@ -296,7 +296,9 @@ const {
   api,
   userActivated,
   spotifyWarmUp: spotifyStarter,
-  pageVisible: () => document.visibilityState === 'visible'
+  pageVisible: () => document.visibilityState === 'visible',
+  keepAliveForSpotify: (durationMs) =>
+    setMediaSessionAnchor(true, { durationMs, positionMs: 0 })
 })
 
 const mediaSession = useMediaSession({
