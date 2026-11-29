@@ -3,7 +3,8 @@ const SECRET_PARAMS = [
   'code',
   'state',
   'access_token',
-  'refresh_token'
+  'refresh_token',
+  'secret'
 ]
 
 /** Replace secret query parameter values in a request path with `***`. */
