@@ -74,6 +74,7 @@ import { createSpotifyStarter } from '~/playback/spotifyStart'
 import { useRoomPlayback } from '~/playback/useRoomPlayback'
 import AudioPlayer from '~/components/room/AudioPlayer.vue'
 import QrCode from './QrCode.vue'
+import { blockScreensaverWhile } from './screensaver'
 
 const props = defineProps<{ roomId: string; publicUrl: string }>()
 const emit = defineEmits<{ left: [reason: string] }>()
@@ -297,16 +298,21 @@ function onKey(e: KeyboardEvent) {
 }
 
 let positionTimer: ReturnType<typeof setInterval> | undefined
+let allowScreensaver = () => {}
 
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   positionTimer = setInterval(reportPosition, 2000)
+  allowScreensaver = blockScreensaverWhile(
+    () => playsHere.value && roomState.value.isPlaying
+  )
 })
 
 onUnmounted(() => {
   document.removeEventListener('keydown', onKey)
   clearInterval(positionTimer)
   clearTimeout(confirmTimer)
+  allowScreensaver()
   audioPlayerRef.value?.pause()
   spotifyPlayer.destroy()
 })
