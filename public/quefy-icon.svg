@@ -1,4 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="100" fill="#10b981"/>
-  <text x="256" y="340" font-family="system-ui, sans-serif" font-size="320" font-weight="bold" fill="white" text-anchor="middle">Q</text>
+  <defs>
+    <!-- Cuts the ring where the Q's tail crosses it -->
+    <mask id="tail-gap">
+      <rect width="512" height="512" fill="#fff"/>
+      <path d="M322 322 L392 392" stroke="#000" stroke-width="88" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0b0b0f"/>
+  <circle cx="250" cy="244" r="132" fill="none" stroke="#10b981" stroke-width="50" mask="url(#tail-gap)"/>
+  <path d="M322 322 L392 392" stroke="#10b981" stroke-width="50" stroke-linecap="round"/>
+  <path d="M226 194 L304 244 L226 294 Z" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/>
 </svg>
