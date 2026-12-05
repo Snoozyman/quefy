@@ -33,12 +33,15 @@ jobs:
         include:
           - os: ubuntu-latest
             args: --linux
+            files: dist-desktop/*.AppImage
           - os: macos-latest
             args: --mac --arm64 --x64
             vmp: true
+            files: dist-desktop/*.dmg
           - os: windows-latest
             args: --win --x64
             vmp: true
+            files: dist-desktop/*.exe
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -88,8 +91,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         if: inputs.release
         with:
-          files: |
-            dist-desktop/*.AppImage
-            dist-desktop/*.dmg
-            dist-desktop/*.exe
+          # Each runner attaches only its own system's package.
+          files: ${{ matrix.files }}
           fail_on_unmatched_files: true
