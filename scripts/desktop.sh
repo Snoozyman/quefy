@@ -20,6 +20,7 @@ build() {
   QUEFY_SERVER="${QUEFY_SERVER:-}" bunx vite build --config tv/vite.config.ts
   rm -rf desktop/dist
   bun build desktop/src/main.ts desktop/src/preload.ts \
+    desktop/src/controls-preload.ts \
     --outdir desktop/dist --target node --format cjs --external electron
   cp -r tv/dist desktop/dist/app
   # TV-only files.

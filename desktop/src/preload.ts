@@ -6,5 +6,6 @@ import { contextBridge, ipcRenderer } from 'electron'
  */
 contextBridge.exposeInMainWorld('quefyDesktop', {
   address: (): Promise<string | null> => ipcRenderer.invoke('quefy:address'),
-  keepAwake: (on: boolean) => ipcRenderer.send('quefy:keep-awake', on)
+  keepAwake: (on: boolean) => ipcRenderer.send('quefy:keep-awake', on),
+  setRoom: (room: unknown) => ipcRenderer.send('quefy:room', room)
 })

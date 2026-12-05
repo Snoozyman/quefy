@@ -12,4 +12,16 @@ export interface Platform {
   blockScreensaverWhile(shouldBlock: () => boolean): () => void
   /** Leave the app. */
   exit(): void
+  /**
+   * The room this device now plays as host, or null. The desktop player
+   * uses it to show the server's room page over the player.
+   */
+  hostingRoom?(room: HostedRoom | null): void
+}
+
+export interface HostedRoom {
+  /** The Quefy server's base URL, e.g. http://192.168.1.7:3000. */
+  server: string
+  roomId: string
+  hostToken: string
 }

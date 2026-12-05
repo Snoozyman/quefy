@@ -32,12 +32,15 @@ export const words =
         devicePossessive: "computer's",
         playPauseKey: 'Space',
         skipKey: '→',
-        backKey: 'Esc'
+        backKey: 'Esc',
+        /** The key the desktop shell shows the server's room page on. */
+        controlsKey: 'F2'
       }
     : {
         device: 'TV',
         devicePossessive: "TV's",
         playPauseKey: 'OK',
         skipKey: '▶',
-        backKey: 'Back'
+        backKey: 'Back',
+        controlsKey: ''
       }

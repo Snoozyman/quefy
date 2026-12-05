@@ -20,6 +20,9 @@
         <p class="hint">
           {{ words.playPauseKey }}: play / pause &nbsp;·&nbsp;
           {{ words.skipKey }}: skip &nbsp;·&nbsp; {{ words.backKey }}: stop here
+          <template v-if="words.controlsKey">
+            &nbsp;·&nbsp; {{ words.controlsKey }}: room controls
+          </template>
         </p>
         <p v-if="confirmingStop" class="confirm">
           Press {{ words.backKey }} again to stop playing on this
@@ -78,6 +81,7 @@ import AudioPlayer from '~/components/room/AudioPlayer.vue'
 import { songSubtitle } from '~/utils/song'
 import QrCode from './QrCode.vue'
 import { isKey, KEYS, platform, words } from './platform'
+import { currentServer } from './server'
 
 const props = defineProps<{ roomId: string; publicUrl: string }>()
 const emit = defineEmits<{ left: [reason: string] }>()
@@ -132,6 +136,18 @@ const status = computed(() => {
 // --- Playback (as in the web app's room page) --------------------------------
 
 const hostToken = () => hostData.value?.hostToken
+
+// Tell the device which room it hosts (the desktop player's room page).
+watch(
+  () => (playsHere.value ? hostToken() : undefined),
+  (token) =>
+    platform.hostingRoom?.(
+      token
+        ? { server: currentServer(), roomId: props.roomId, hostToken: token }
+        : null
+    ),
+  { immediate: true }
+)
 
 /**
  * Older TVs (e.g. Tizen 3) may not play YouTube's usual Opus in WebM: then
@@ -310,6 +326,7 @@ onUnmounted(() => {
   clearInterval(positionTimer)
   clearTimeout(confirmTimer)
   allowScreensaver()
+  platform.hostingRoom?.(null)
   audioPlayerRef.value?.pause()
   spotifyPlayer.destroy()
 })
