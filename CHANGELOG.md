@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.3.0] - 2026-12-05
+
+### Commits
+
+- [`96074a9`](https://github.com/Snoozyman/quefy/commit/96074a9360b7325f2c24e4928877756afcb7995d) feat: let the TV app take keyboard and media keys
+- [`880b6b3`](https://github.com/Snoozyman/quefy/commit/880b6b3baaeccde0ebf14af22ca57eb26866b69e) feat: add a desktop platform to the TV app
+- [`06fa1e8`](https://github.com/Snoozyman/quefy/commit/06fa1e8e0f7174a370ec169be39e1f9d4ba6caa8) feat: name the device and its keys in the TV app's text
+- [`24ef935`](https://github.com/Snoozyman/quefy/commit/24ef935e6cc8d56b5f9fa42857e4ca1e7822824d) feat: add an Electron desktop player built from the TV app
+- [`050708a`](https://github.com/Snoozyman/quefy/commit/050708aa719874b5dd41352b1b9c9c1e254a9567) fix: name the desktop's play key in the TV app's start hint
+- [`0887fdc`](https://github.com/Snoozyman/quefy/commit/0887fdc592bb711b1b7c1cdf1f788deb97f6328f) feat: show the server's room page over the desktop player on F2
+- [`b6a8cc5`](https://github.com/Snoozyman/quefy/commit/b6a8cc59d98e686ccd62f94e8bf6c1e4875c21f6) feat: add a pairing code field to the room page
+- [`17fc443`](https://github.com/Snoozyman/quefy/commit/17fc443fb20df4c8b6aad216ce82e2bb032d8cd1) ci: package the desktop player for Linux, macOS and Windows
+- [`7e7ee00`](https://github.com/Snoozyman/quefy/commit/7e7ee00fabcd18341352a2f3161d0224c16b36c8) docs: describe the desktop player and its releases
+- [`367fbd8`](https://github.com/Snoozyman/quefy/commit/367fbd844e14e96f09904dd1cd82e303a08e760e) ci: sign the desktop player's Mac app in pull requests too
+- [`c944d4c`](https://github.com/Snoozyman/quefy/commit/c944d4c6459e4f1efda2810a0194905ce516620e) Merge pull request #107 from Snoozyman/feat/desktop-player
 ## [0.2.0] - 2026-11-29
 
 ### Commits
