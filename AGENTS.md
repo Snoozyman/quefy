@@ -65,6 +65,7 @@ server/
 shared/types/         # room.ts, spotify.ts — shared TypeScript types
 shared/utils/         # error.ts (errorMessage), urls.ts (media URL validation), format.ts
 tv/                   # TV app (Vite + Vue): pairs by QR code, reuses app/playback and app/composables. webOS: Vue 3, Chromium 87, `bun run tv:install <ip>`. Tizen (tv/tizen, own package.json): Vue 2.7 + ES5 for Chromium 47, `bun run tv:tizen`. TV APIs behind tv/src/platform (scripts/tv.sh)
+desktop/              # Desktop player: castLabs Electron (Widevine + AAC for Spotify) loading the TV app with the `desktop` platform. main.ts: window, LAN address, keep-awake, F2 overlay of the room page (controls-preload seeds the host token). Own package.json + bun.lock; `bun run desktop`, `scripts/desktop.sh dist` (electron-builder.config.cjs, VMP signing via EVS secrets)
 tests/                # room, room-store, urls, logger, yt-dlp-errors, run-yt-dlp, cookie-refresh, availability; playback/ (client playback with fakes)
 ```
 
