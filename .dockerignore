@@ -10,4 +10,5 @@ node_modules
 # TV and desktop apps (built and released separately) and their packages
 tv
 dist-tv
+dist-desktop
 desktop

@@ -33,3 +33,6 @@ session-*.md
 
 # webOS TV app package (tv/dist is covered by dist above)
 dist-tv
+
+# Desktop player packages
+dist-desktop

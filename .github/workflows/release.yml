@@ -34,3 +34,14 @@ jobs:
             dist-tv/*.ipk
             dist-tv/*.wgt
           fail_on_unmatched_files: true
+
+  # The desktop player for Linux, macOS and Windows, attached to the same
+  # release once it exists.
+  desktop:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/desktop.yml
+    with:
+      release: true
+    secrets: inherit
