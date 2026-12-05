@@ -123,7 +123,7 @@ const progress = computed(() =>
 const status = computed(() => {
   if (!current.value)
     return roomState.value.queue.length
-      ? 'Press OK to start'
+      ? `Press ${words.playPauseKey} to start`
       : `Room ${props.roomId}`
   if (audioLoading.value) return 'Loading…'
   return roomState.value.isPlaying ? 'Now playing' : 'Paused'
