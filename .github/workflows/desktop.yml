@@ -71,6 +71,9 @@ jobs:
       - name: Package
         env:
           QUEFY_REQUIRE_VMP: ${{ inputs.release && matrix.vmp && '1' || '' }}
+          # electron-builder skips signing in pull requests; without it the
+          # Mac app keeps no valid (ad hoc) signature after VMP signing.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: scripts/desktop.sh dist ${{ matrix.args }}
 
       - uses: actions/upload-artifact@v4
