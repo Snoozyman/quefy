@@ -1,3 +1,4 @@
+import { desktop, isDesktop } from './desktop'
 import { isTizen, tizen } from './tizen'
 import type { Platform } from './types'
 import { isWebOS, webos } from './webos'
@@ -14,9 +15,12 @@ const browser: Platform = {
   exit: () => window.close()
 }
 
-/** The TV the app runs on, detected at startup: one build per platform. */
+/** The device the app runs on, detected at startup. */
 export const platform: Platform = isTizen()
   ? tizen
   : isWebOS()
     ? webos
-    : browser
+    : isDesktop()
+      ? desktop
+      : browser
+
