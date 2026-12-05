@@ -1,0 +1,14 @@
+{
+  "name": "quefy-desktop",
+  "productName": "Quefy",
+  "description": "Quefy room player for computers",
+  "private": true,
+  "version": "0.2.0",
+  "main": "dist/main.js",
+  "scripts": {
+    "postinstall": "install-electron"
+  },
+  "devDependencies": {
+    "electron": "https://github.com/castlabs/electron-releases#v45.5.0+wvcus"
+  }
+}

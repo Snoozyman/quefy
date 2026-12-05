@@ -16,6 +16,8 @@
     "tv:build": "scripts/tv.sh build",
     "tv:install": "scripts/tv.sh install",
     "tv:tizen": "scripts/tv.sh tizen",
+    "desktop": "scripts/desktop.sh run",
+    "desktop:build": "scripts/desktop.sh build",
     "test": "bun test",
     "release": "./scripts/release.sh"
   },

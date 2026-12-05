@@ -7,6 +7,7 @@ node_modules
 .env.*
 .nuxt
 
-# TV apps (built and released separately) and their packages
+# TV and desktop apps (built and released separately) and their packages
 tv
 dist-tv
+desktop
