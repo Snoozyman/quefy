@@ -18,10 +18,12 @@
           <span>{{ formatDurationMs(durationMs) }}</span>
         </div>
         <p class="hint">
-          OK: play / pause &nbsp;·&nbsp; ▶: skip &nbsp;·&nbsp; Back: stop here
+          {{ words.playPauseKey }}: play / pause &nbsp;·&nbsp;
+          {{ words.skipKey }}: skip &nbsp;·&nbsp; {{ words.backKey }}: stop here
         </p>
         <p v-if="confirmingStop" class="confirm">
-          Press Back again to stop playing on this TV
+          Press {{ words.backKey }} again to stop playing on this
+          {{ words.device }}
         </p>
         <p v-if="error" class="error">{{ error }}</p>
       </div>
@@ -75,7 +77,7 @@ import { useRoomPlayback } from '~/playback/useRoomPlayback'
 import AudioPlayer from '~/components/room/AudioPlayer.vue'
 import { songSubtitle } from '~/utils/song'
 import QrCode from './QrCode.vue'
-import { isKey, KEYS, platform } from './platform'
+import { isKey, KEYS, platform, words } from './platform'
 
 const props = defineProps<{ roomId: string; publicUrl: string }>()
 const emit = defineEmits<{ left: [reason: string] }>()
@@ -237,7 +239,7 @@ watch(
     if (isLoading) return
     if (gone) emit('left', 'The room has ended.')
     else if (!isHost.value)
-      emit('left', 'This TV is no longer the host of the room.')
+      emit('left', `This ${words.device} is no longer the host of the room.`)
     else if (playerId !== deviceId)
       emit('left', 'The room is now playing on another device.')
   }
@@ -273,7 +275,7 @@ function onBack() {
   }).catch(() => {})
   emit(
     'left',
-    'Stopped playing on this TV. The room plays on your phone again.'
+    `Stopped playing on this ${words.device}. The room plays on your phone again.`
   )
 }
 

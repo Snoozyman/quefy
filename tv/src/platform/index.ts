@@ -24,3 +24,20 @@ export const platform: Platform = isTizen()
       ? desktop
       : browser
 
+/** How the app names the device it runs on and its keys, in its text. */
+export const words =
+  platform.name === 'desktop'
+    ? {
+        device: 'computer',
+        devicePossessive: "computer's",
+        playPauseKey: 'Space',
+        skipKey: '→',
+        backKey: 'Esc'
+      }
+    : {
+        device: 'TV',
+        devicePossessive: "TV's",
+        playPauseKey: 'OK',
+        skipKey: '▶',
+        backKey: 'Back'
+      }

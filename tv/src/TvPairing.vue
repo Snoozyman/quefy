@@ -4,7 +4,8 @@
     <template v-if="pairing">
       <QrCode class="pair-qr" :value="pairing.url" />
       <p class="lead">
-        Scan with the phone that hosts your room to play it on this TV.
+        Scan with the phone that hosts your room to play it on this
+        {{ words.device }}.
       </p>
       <p class="muted">
         Or open <strong>{{ shortUrl }}</strong>
@@ -31,7 +32,7 @@ import type { SavedRoom } from './storage'
 import { saveHandoff } from './storage'
 import QrCode from './QrCode.vue'
 import { shortServer } from './address'
-import { isKey, KEYS } from './platform'
+import { isKey, KEYS, words } from './platform'
 
 defineProps<{ server: string }>()
 const emit = defineEmits<{
