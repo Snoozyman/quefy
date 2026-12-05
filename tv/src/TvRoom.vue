@@ -18,10 +18,15 @@
           <span>{{ formatDurationMs(durationMs) }}</span>
         </div>
         <p class="hint">
-          OK: play / pause &nbsp;·&nbsp; ▶: skip &nbsp;·&nbsp; Back: stop here
+          {{ words.playPauseKey }}: play / pause &nbsp;·&nbsp;
+          {{ words.skipKey }}: skip &nbsp;·&nbsp; {{ words.backKey }}: stop here
+          <template v-if="words.controlsKey">
+            &nbsp;·&nbsp; {{ words.controlsKey }}: room controls
+          </template>
         </p>
         <p v-if="confirmingStop" class="confirm">
-          Press Back again to stop playing on this TV
+          Press {{ words.backKey }} again to stop playing on this
+          {{ words.device }}
         </p>
         <p v-if="error" class="error">{{ error }}</p>
       </div>
@@ -75,7 +80,8 @@ import { useRoomPlayback } from '~/playback/useRoomPlayback'
 import AudioPlayer from '~/components/room/AudioPlayer.vue'
 import { songSubtitle } from '~/utils/song'
 import QrCode from './QrCode.vue'
-import { isKey, KEYS, platform } from './platform'
+import { isKey, KEYS, platform, words } from './platform'
+import { currentServer } from './server'
 
 const props = defineProps<{ roomId: string; publicUrl: string }>()
 const emit = defineEmits<{ left: [reason: string] }>()
@@ -121,7 +127,7 @@ const progress = computed(() =>
 const status = computed(() => {
   if (!current.value)
     return roomState.value.queue.length
-      ? 'Press OK to start'
+      ? `Press ${words.playPauseKey} to start`
       : `Room ${props.roomId}`
   if (audioLoading.value) return 'Loading…'
   return roomState.value.isPlaying ? 'Now playing' : 'Paused'
@@ -130,6 +136,18 @@ const status = computed(() => {
 // --- Playback (as in the web app's room page) --------------------------------
 
 const hostToken = () => hostData.value?.hostToken
+
+// Tell the device which room it hosts (the desktop player's room page).
+watch(
+  () => (playsHere.value ? hostToken() : undefined),
+  (token) =>
+    platform.hostingRoom?.(
+      token
+        ? { server: currentServer(), roomId: props.roomId, hostToken: token }
+        : null
+    ),
+  { immediate: true }
+)
 
 /**
  * Older TVs (e.g. Tizen 3) may not play YouTube's usual Opus in WebM: then
@@ -237,7 +255,7 @@ watch(
     if (isLoading) return
     if (gone) emit('left', 'The room has ended.')
     else if (!isHost.value)
-      emit('left', 'This TV is no longer the host of the room.')
+      emit('left', `This ${words.device} is no longer the host of the room.`)
     else if (playerId !== deviceId)
       emit('left', 'The room is now playing on another device.')
   }
@@ -273,7 +291,7 @@ function onBack() {
   }).catch(() => {})
   emit(
     'left',
-    'Stopped playing on this TV. The room plays on your phone again.'
+    `Stopped playing on this ${words.device}. The room plays on your phone again.`
   )
 }
 
@@ -308,6 +326,7 @@ onUnmounted(() => {
   clearInterval(positionTimer)
   clearTimeout(confirmTimer)
   allowScreensaver()
+  platform.hostingRoom?.(null)
   audioPlayerRef.value?.pause()
   spotifyPlayer.destroy()
 })

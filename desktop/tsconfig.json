@@ -1,0 +1,17 @@
+{
+  // The Electron main process and preload (desktop/node_modules has
+  // castLabs' Electron types). The page is the TV app: ../tv/tsconfig.json.
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "typeRoots": ["../node_modules/@types"]
+  },
+  "include": ["src"]
+}

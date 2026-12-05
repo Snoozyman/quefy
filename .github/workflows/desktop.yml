@@ -1,0 +1,95 @@
+name: desktop
+
+# Packages the desktop player for Linux, macOS and Windows. Pull requests
+# that touch it get the packages as run artifacts; release.yml calls this for
+# a v* tag and attaches them to the release.
+#
+# Spotify plays on Windows and macOS only in a VMP-signed app: set the
+# repository secrets EVS_ACCOUNT_NAME and EVS_PASSWD (a free castLabs EVS
+# account, see desktop/electron-builder.config.cjs). A release fails the
+# macOS and Windows packages without them rather than ship ones Spotify
+# rejects. Linux needs no VMP signature.
+
+on:
+  pull_request:
+    paths:
+      - desktop/**
+      - tv/src/**
+      - scripts/desktop.sh
+      - .github/workflows/desktop.yml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Attach the packages to the release of the pushed tag
+        type: boolean
+        default: false
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            args: --linux
+          - os: macos-latest
+            args: --mac --arm64 --x64
+            vmp: true
+          - os: windows-latest
+            args: --win --x64
+            vmp: true
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    env:
+      EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
+      EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - uses: actions/setup-python@v6
+        if: matrix.vmp
+        with:
+          python-version: '3.13'
+
+      - name: Sign in to castLabs EVS
+        if: matrix.vmp && env.EVS_ACCOUNT_NAME != ''
+        run: |
+          python -m pip install --upgrade castlabs-evs
+          python -m castlabs_evs.account --no-ask reauth
+
+      - name: Package
+        env:
+          QUEFY_REQUIRE_VMP: ${{ inputs.release && matrix.vmp && '1' || '' }}
+          # electron-builder skips signing in pull requests; without it the
+          # Mac app keeps no valid (ad hoc) signature after VMP signing.
+          CSC_FOR_PULL_REQUEST: 'true'
+        run: scripts/desktop.sh dist ${{ matrix.args }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quefy-desktop-${{ runner.os }}
+          path: |
+            dist-desktop/*.AppImage
+            dist-desktop/*.dmg
+            dist-desktop/*.exe
+          if-no-files-found: error
+
+      - uses: softprops/action-gh-release@v2
+        if: inputs.release
+        with:
+          files: |
+            dist-desktop/*.AppImage
+            dist-desktop/*.dmg
+            dist-desktop/*.exe
+          fail_on_unmatched_files: true

@@ -63,11 +63,19 @@ export async function serverAt(input: string): Promise<string | null> {
   return null
 }
 
+let current = ''
+
+/** The server the app talks to (set by `useServer`). */
+export function currentServer(): string {
+  return current
+}
+
 /**
  * Point the reused web-app code at the server: `$fetch` (a global in Nuxt)
  * and the URLs the composables build themselves.
  */
 export function useServer(base: string) {
+  current = base
   setApiBase(base)
   ;(globalThis as { $fetch?: unknown }).$fetch = ofetch.create({
     baseURL: base

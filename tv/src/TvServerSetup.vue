@@ -43,8 +43,8 @@
         </div>
       </form>
       <p class="muted">
-        Type the address you open Quefy at, or search the TV's network for a
-        server on port 3000 or 80.
+        Type the address you open Quefy at, or search the
+        {{ words.devicePossessive }} network for a server on port 3000 or 80.
       </p>
     </template>
   </main>
@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { shortServer } from './address'
-import { isKey, KEYS } from './platform'
+import { isKey, KEYS, words } from './platform'
 import { findServer, searchNetwork, serverAt } from './server'
 
 const props = defineProps<{

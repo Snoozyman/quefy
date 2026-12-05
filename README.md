@@ -165,6 +165,24 @@ The same app, built for Tizen 3.0 and later (Chromium 47+): Vue 2.7 instead of V
 
 Not yet tried on a Samsung TV. If YouTube songs fail, the TV may lack Opus; the app then asks the server for AAC. Spotify needs the TV's DRM to accept Spotify's player, which is the most likely part not to work.
 
+## Desktop player (Windows, macOS, Linux)
+
+The `desktop/` app is the TV app in a window, so a computer can be a room's player. It pairs the same way: scan its QR code, or type the code it shows into **Play on a TV or computer** on your room's page. It still needs a Quefy server; it finds one on the network like the TV app does.
+
+It runs on [castLabs' Electron](https://github.com/castlabs/electron-releases), which brings the Widevine DRM and AAC support Spotify's player needs.
+
+Keys: **Space** plays and pauses, **→** skips, **Esc** goes back, and **F2** opens the room's page over the player for the host's full controls (search, queue, settings).
+
+```bash
+bun run desktop                      # build and start it
+scripts/desktop.sh dist              # package it for this platform into dist-desktop/
+scripts/desktop.sh dist --mac --x64  # extra arguments go to electron-builder
+```
+
+Each [release](https://github.com/Snoozyman/quefy/releases) has an AppImage, a macOS `.dmg` and a Windows installer. They aren't code-signed: on macOS, run `xattr -cr /Applications/Quefy.app` after copying the app; on Windows, choose **More info → Run anyway**.
+
+Spotify only plays in builds signed through castLabs' free [EVS](https://github.com/castlabs/electron-releases/wiki/EVS) service (macOS and Windows; Linux needs none). The release workflow signs them when the `EVS_ACCOUNT_NAME` and `EVS_PASSWD` secrets are set, and fails without them; local and pull request builds skip it with a warning.
+
 ## Bug Reports
 
 Found a bug? [Open an issue](https://github.com/Snoozyman/quefy/issues/new/choose) with the browser, platform, and steps to reproduce.

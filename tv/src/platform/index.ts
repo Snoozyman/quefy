@@ -1,3 +1,4 @@
+import { desktop, isDesktop } from './desktop'
 import { isTizen, tizen } from './tizen'
 import type { Platform } from './types'
 import { isWebOS, webos } from './webos'
@@ -14,9 +15,35 @@ const browser: Platform = {
   exit: () => window.close()
 }
 
-/** The TV the app runs on, detected at startup: one build per platform. */
+/** The device the app runs on, detected at startup. */
 export const platform: Platform = isTizen()
   ? tizen
   : isWebOS()
     ? webos
-    : browser
+    : isDesktop()
+      ? desktop
+      : browser
+
+/** How the app names the device it runs on and its keys, in its text. */
+export const words =
+  platform.name === 'desktop'
+    ? {
+        device: 'computer',
+        /** What the room calls this player ("Playing on Computer"). */
+        deviceName: 'Computer',
+        devicePossessive: "computer's",
+        playPauseKey: 'Space',
+        skipKey: '→',
+        backKey: 'Esc',
+        /** The key the desktop shell shows the server's room page on. */
+        controlsKey: 'F2'
+      }
+    : {
+        device: 'TV',
+        deviceName: 'TV',
+        devicePossessive: "TV's",
+        playPauseKey: 'OK',
+        skipKey: '▶',
+        backKey: 'Back',
+        controlsKey: ''
+      }

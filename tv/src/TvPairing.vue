@@ -4,10 +4,12 @@
     <template v-if="pairing">
       <QrCode class="pair-qr" :value="pairing.url" />
       <p class="lead">
-        Scan with the phone that hosts your room to play it on this TV.
+        Scan with the phone that hosts your room to play it on this
+        {{ words.device }}.
       </p>
       <p class="muted">
-        Or open <strong>{{ shortUrl }}</strong>
+        Or enter <strong class="pair-code">{{ pairing.code }}</strong> in your
+        room's page, or open <strong>{{ shortUrl }}</strong>
       </p>
     </template>
     <p v-else-if="!error" class="muted">Connecting to {{ server }}…</p>
@@ -31,7 +33,7 @@ import type { SavedRoom } from './storage'
 import { saveHandoff } from './storage'
 import QrCode from './QrCode.vue'
 import { shortServer } from './address'
-import { isKey, KEYS } from './platform'
+import { isKey, KEYS, words } from './platform'
 
 defineProps<{ server: string }>()
 const emit = defineEmits<{
@@ -77,7 +79,7 @@ async function start() {
   try {
     pairing.value = await $fetch<Pairing>('/api/tv/pair', {
       method: 'POST',
-      body: { deviceId: getDeviceId(), name: 'TV' }
+      body: { deviceId: getDeviceId(), name: words.deviceName }
     })
     error.value = ''
     failures = 0
