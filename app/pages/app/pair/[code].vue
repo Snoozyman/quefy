@@ -2,17 +2,17 @@
   <div class="h-dvh overflow-y-auto pb-16">
     <div class="mx-auto w-full max-w-md px-4 py-10 sm:py-16">
       <div class="mb-8 space-y-2 text-center">
-        <UIcon name="i-lucide-tv" class="size-10 text-primary" />
+        <UIcon name="i-lucide-cast" class="size-10 text-primary" />
         <h1 class="text-2xl font-bold tracking-tight text-highlighted">
           Play on {{ tvName }}
         </h1>
         <p class="text-sm text-muted">
-          The TV plays the music; this device stays a remote.
+          The {{ device }} plays the music; this device stays a remote.
         </p>
       </div>
 
       <UCard v-if="loading" class="text-center text-sm text-muted">
-        Checking the TV code…
+        Checking the code…
       </UCard>
 
       <UAlert
@@ -25,8 +25,8 @@
 
       <UCard v-else-if="!rooms.length" :ui="{ body: 'space-y-4 text-center' }">
         <p class="text-sm text-muted">
-          This device doesn't host a room yet. Create one, then scan the TV's
-          code again.
+          This device doesn't host a room yet. Create one, then enter the
+          {{ device }}'s code again.
         </p>
         <UButton to="/app/room" trailing-icon="i-lucide-arrow-right">
           Create a room
@@ -43,10 +43,11 @@
         <p class="flex items-start gap-2 text-xs text-muted">
           <UIcon name="i-simple-icons-spotify" class="mt-0.5 size-3.5 shrink-0" />
           <span v-if="spotifyAuth.hasSession.value">
-            Your Spotify sign-in goes to the TV too, so it can play Spotify songs.
+            Your Spotify sign-in goes to the {{ device }} too, so it can play
+            Spotify songs.
           </span>
           <span v-else>
-            This device isn't signed in to Spotify, so the TV can only play
+            This device isn't signed in to Spotify, so the {{ device }} can only play
             YouTube and SoundCloud songs. Connect Spotify in the room first to
             include it.
           </span>
@@ -83,6 +84,10 @@ const codeError = ref('')
 const error = ref('')
 const sending = ref(false)
 const tvName = ref('TV')
+/** The player's name in sentences: "TV", or a desktop's "Computer" as "computer". */
+const device = computed(() =>
+  tvName.value === 'TV' ? 'TV' : tvName.value.toLowerCase()
+)
 const rooms = ref<Array<{ id: string; title: string; createdAt: number }>>([])
 const selected = ref('')
 
@@ -99,7 +104,7 @@ onMounted(async () => {
     const tv = await $fetch<{ name: string }>(`/api/tv/pair/${code}`)
     tvName.value = tv.name
   } catch (err: unknown) {
-    codeError.value = errorMessage(err, 'This TV code is not valid.')
+    codeError.value = errorMessage(err, 'This code is not valid.')
     loading.value = false
     return
   }
@@ -114,7 +119,10 @@ onMounted(async () => {
     .filter((r): r is RoomState => !!r)
     .map((r) => ({ id: r.id, title: r.title, createdAt: r.createdAt }))
     .sort((a, b) => b.createdAt - a.createdAt)
-  selected.value = rooms.value[0]?.id ?? ''
+  // A room's own page sends its id (RoomPairDevice); else the newest.
+  const wanted = String(route.query.room ?? '')
+  selected.value =
+    rooms.value.find((r) => r.id === wanted)?.id ?? rooms.value[0]?.id ?? ''
   loading.value = false
 })
 
@@ -146,7 +154,7 @@ async function send() {
     })
     await router.push(`/app/room/${roomId}`)
   } catch (err: unknown) {
-    error.value = `Could not send the room to the TV: ${errorMessage(err)}`
+    error.value = `Could not send the room to the ${device.value}: ${errorMessage(err)}`
   } finally {
     sending.value = false
   }

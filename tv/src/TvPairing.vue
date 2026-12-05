@@ -8,7 +8,8 @@
         {{ words.device }}.
       </p>
       <p class="muted">
-        Or open <strong>{{ shortUrl }}</strong>
+        Or enter <strong class="pair-code">{{ pairing.code }}</strong> in your
+        room's page, or open <strong>{{ shortUrl }}</strong>
       </p>
     </template>
     <p v-else-if="!error" class="muted">Connecting to {{ server }}…</p>
@@ -78,7 +79,7 @@ async function start() {
   try {
     pairing.value = await $fetch<Pairing>('/api/tv/pair', {
       method: 'POST',
-      body: { deviceId: getDeviceId(), name: 'TV' }
+      body: { deviceId: getDeviceId(), name: words.deviceName }
     })
     error.value = ''
     failures = 0

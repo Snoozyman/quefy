@@ -29,6 +29,8 @@ export const words =
   platform.name === 'desktop'
     ? {
         device: 'computer',
+        /** What the room calls this player ("Playing on Computer"). */
+        deviceName: 'Computer',
         devicePossessive: "computer's",
         playPauseKey: 'Space',
         skipKey: '→',
@@ -38,6 +40,7 @@ export const words =
       }
     : {
         device: 'TV',
+        deviceName: 'TV',
         devicePossessive: "TV's",
         playPauseKey: 'OK',
         skipKey: '▶',

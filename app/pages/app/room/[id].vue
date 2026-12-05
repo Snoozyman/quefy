@@ -93,6 +93,8 @@
             </template>
           </UAlert>
 
+          <RoomPairDevice v-else-if="isHost" :room-id="roomId" />
+
           <UAlert
             v-if="error"
             color="error"
