@@ -32,7 +32,7 @@ jobs:
       - name: Build TV app
         run: bun run tv:build
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: quefy-tv-ipk
           path: dist-tv/*.ipk
@@ -42,7 +42,7 @@ jobs:
       - name: Build Samsung TV app
         run: bun run tv:tizen
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: quefy-tv-wgt
           path: dist-tv/*.wgt
