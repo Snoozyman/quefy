@@ -26,7 +26,7 @@ jobs:
       - name: Build Samsung TV app
         run: bun run tv:tizen
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           make_latest: true
