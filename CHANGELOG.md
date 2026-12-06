@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.3.1] - 2026-12-06
+
+### Commits
+
+- [`e5acdef`](https://github.com/Snoozyman/quefy/commit/e5acdefd5f2bfd45c3ec7b7fc9cac2c98bcf9ff5) feat: replace the Q letter icon with a drawn Q and play mark
+- [`b49712c`](https://github.com/Snoozyman/quefy/commit/b49712c5440d3003e473116eaced46f5c29353df) Merge pull request #108 from Snoozyman/feat/new-icon
+- [`347ce3c`](https://github.com/Snoozyman/quefy/commit/347ce3cc0c63896f0783678cfbe296285e6271b4) ci: attach only each runner's own package to the release
+- [`f0aa8d6`](https://github.com/Snoozyman/quefy/commit/f0aa8d6ca667d76a612a8af9f2eb7a0c88dfe381) Merge pull request #109 from Snoozyman/fix/desktop-release-upload
+- [`5a4a1e5`](https://github.com/Snoozyman/quefy/commit/5a4a1e5df3a9aa25c37f2a5409f174c82e6e45ee) ci: move the Node 20 actions to their Node 24 majors
+- [`147b647`](https://github.com/Snoozyman/quefy/commit/147b647ad0d7703c9699553aaf74169d9472d4ae) Merge pull request #110 from Snoozyman/ci/node24-actions
 ## [0.3.0] - 2026-12-05
 
 ### Commits
